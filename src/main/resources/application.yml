@@ -7,8 +7,6 @@ server:
   port: 8123
   servlet:
     context-path: /api
-# application.yml
-# springdoc-openapi????
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -20,7 +18,6 @@ springdoc:
     - group: 'default'
       paths-to-match: '/**'
       packages-to-scan: com.xr.positiveaiagent.controller
-# knife4j???????????????
 knife4j:
   enable: true
   setting:
