@@ -1,5 +1,4 @@
 package com.xr.positiveaiagent.advisor;
-import java.util.function.Function;
 
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -15,6 +14,8 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.model.ModelOptionsUtils;
 import org.springframework.lang.Nullable;
 import reactor.core.publisher.Flux;
+
+import java.util.function.Function;
 @Slf4j
 public class MyLoggerAdvisor implements CallAdvisor, StreamAdvisor {
     public static final Function<ChatClientRequest, String> DEFAULT_REQUEST_TO_STRING = ChatClientRequest::toString;

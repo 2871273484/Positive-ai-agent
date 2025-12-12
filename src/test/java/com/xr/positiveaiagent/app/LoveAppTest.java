@@ -39,4 +39,21 @@ class LoveAppTest {
         LoveApp.LoveReport loveReport = loveApp.doChatWithReport(message, chatId);
         Assertions.assertNotNull(loveReport);
     }
+
+    @Test
+    void doChatWithVectorAag() {
+        String chatId = UUID.randomUUID().toString();
+        // 第一轮
+        String message = "我已经结婚了，但是婚后关系不太亲密，怎么办？";
+        String answer = loveApp.doChatWithVectorAag(message, chatId);
+        Assertions.assertNotNull(answer);
+    }
+    @Test
+    void doChatWithVector() {
+        String chatId = UUID.randomUUID().toString();
+        // 第一轮
+        String message = "给我推荐一个性格温柔的对象";
+        String answer = loveApp.doChatWithVector(message, chatId);
+        Assertions.assertNotNull(answer);
+    }
 }
