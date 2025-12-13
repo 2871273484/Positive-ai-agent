@@ -1,6 +1,5 @@
 package com.xr.positiveaiagent.demo.invoke;// 建议dashscope SDK的版本 >= 2.12.0
-import java.util.Arrays;
-import java.lang.System;
+
 import com.alibaba.dashscope.aigc.generation.Generation;
 import com.alibaba.dashscope.aigc.generation.GenerationParam;
 import com.alibaba.dashscope.aigc.generation.GenerationResult;
@@ -10,11 +9,30 @@ import com.alibaba.dashscope.exception.ApiException;
 import com.alibaba.dashscope.exception.InputRequiredException;
 import com.alibaba.dashscope.exception.NoApiKeyException;
 import com.alibaba.dashscope.utils.JsonUtils;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.util.Arrays;
 
 /**
  * 阿里云AI SDK调用样例
  */
+@Component
 public class SdkAiInvoke {
+
+    // 2. 实例变量，通过@Value注入配置值
+    @Value("${spring.ai.dashscope.api-key}")
+    private String dashScopeApiKey;
+
+    // 3. 静态变量，用于在静态方法中访问注入的api-key
+    private static String STATIC_API_KEY;
+
+    // 4. Spring Bean初始化后，将实例变量赋值给静态变量（@PostConstruct保证注入完成后执行）
+    @PostConstruct
+    public void initApiKey() {
+        STATIC_API_KEY = this.dashScopeApiKey;
+    }
     public static GenerationResult callWithMessage() throws ApiException, NoApiKeyException, InputRequiredException {
         Generation gen = new Generation();
         Message systemMsg = Message.builder()
@@ -27,7 +45,7 @@ public class SdkAiInvoke {
                 .build();
         GenerationParam param = GenerationParam.builder()
                 // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                .apiKey(TestApiKey.ApiKey)
+                .apiKey(STATIC_API_KEY)
                 // 此处以qwen-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
                 .model("qwen-plus")
                 .messages(Arrays.asList(systemMsg, userMsg))
@@ -35,7 +53,7 @@ public class SdkAiInvoke {
                 .build();
         return gen.call(param);
     }
-    public static void main(String[] args) {
+    public void testSdkAiInvoke() {
         try {
             GenerationResult result = callWithMessage();
             System.out.println(JsonUtils.toJson(result));
