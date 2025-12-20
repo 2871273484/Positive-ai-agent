@@ -2,6 +2,7 @@ package com.xr.positiveaiagent.app;
 
 import com.xr.positiveaiagent.advisor.MyLoggerAdvisor;
 import com.xr.positiveaiagent.chatmemory.FileBasedChatMemory;
+import com.xr.positiveaiagent.rag.QueryRewriter;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -11,6 +12,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -25,7 +27,7 @@ public class LoveApp {
             "围绕单身、恋爱、已婚三种状态提问：单身状态询问社交圈拓展及追求心仪对象的困扰；" +
             "恋爱状态询问沟通、习惯差异引发的矛盾；已婚状态询问家庭责任与亲属关系处理的问题。" +
             "引导用户详述事情经过、对方反应及自身想法，以便给出专属解决方案。";
-    @Resource
+    @Autowired
     private VectorStore loveAppVectorStore;
 
     public LoveApp(ChatModel dashscopeChatModel) {
@@ -77,13 +79,16 @@ public class LoveApp {
 
     //AI恋爱知识库功能
     @Resource
-    private VectorStore vectorStore;
+    private VectorStore pgVectorVectorStore;
 
     @Resource
     private Advisor loveAppRagCloudAdvisor;
 
     @Resource
     private Advisor loveAppRagLove;
+
+    @Resource
+    private QueryRewriter queryRewriter;
     /**
      * 与RAG知识库进行对话
      *
@@ -92,6 +97,8 @@ public class LoveApp {
      * @return
      */
     public String doChatWithVectorAag(String message, String chatId) {
+        // RAG知识库查询重写
+        String rewriteMessage = queryRewriter.doQueryRewrite(message);
         ChatResponse chatResponse = chatClient.prompt()
                 .user(message)
                 .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId)
@@ -100,6 +107,10 @@ public class LoveApp {
 //                .advisors(new QuestionAnswerAdvisor(vectorStore))
                 // 应用RAG检索增强服务（基于云知识库）
                 .advisors(loveAppRagCloudAdvisor)
+                // 应用RAG检索增强服务（基于PostgreSQL知识库）
+//                .advisors(new QuestionAnswerAdvisor(pgVectorVectorStore))
+                // 应用RAG检索增强服务（文档查询器+上下文增强）
+//                .advisors(LoveAppRagCustomAdvisorFactory.createLoveAppRagCustomAdvisor(loveAppVectorStore,"9"))
                 .call()
                 .chatResponse();
         String content = chatResponse.getResult().getOutput().getText();

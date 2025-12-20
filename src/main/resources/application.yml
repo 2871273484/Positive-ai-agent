@@ -3,6 +3,13 @@ spring:
     name: Positive-ai-agent
   profiles:
     active: local
+  ai:
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        dimensions: 1536
+        distance-type: COSINE_DISTANCE
+        max-document-batch-size: 10000 # Optional: Maximum number of documents per batch
 server:
   port: 8123
   servlet:
@@ -17,7 +24,7 @@ springdoc:
   group-configs:
     - group: 'default'
       paths-to-match: '/**'
-      packages-to-scan: com.xr.positiveaiagent.controller
+      packages-to-scan: com.xr.positiveaiagent.controlle
 knife4j:
   enable: true
   setting:
