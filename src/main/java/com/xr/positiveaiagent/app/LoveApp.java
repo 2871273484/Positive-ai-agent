@@ -14,7 +14,6 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -29,9 +28,6 @@ public class LoveApp {
             "围绕单身、恋爱、已婚三种状态提问：单身状态询问社交圈拓展及追求心仪对象的困扰；" +
             "恋爱状态询问沟通、习惯差异引发的矛盾；已婚状态询问家庭责任与亲属关系处理的问题。" +
             "引导用户详述事情经过、对方反应及自身想法，以便给出专属解决方案。";
-    @Autowired
-    private VectorStore loveAppVectorStore;
-
     public LoveApp(ChatModel dashscopeChatModel) {
 
         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
@@ -152,9 +148,10 @@ public class LoveApp {
         return content;
     }
 
+
     //AI调用MCP服务
     @Resource
-    private ToolCallbackProvider toolCallbackProvider;
+    private ToolCallbackProvider ToolCallbackProvider;
 
      /**
      * 与MCP服务进行对话
@@ -169,7 +166,7 @@ public class LoveApp {
                 .user(message)
                 .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId)
                         .advisors(new MyLoggerAdvisor()))
-                .toolCallbacks(toolCallbackProvider)
+                .toolCallbacks(ToolCallbackProvider)
                 .call()
                 .chatResponse();
         String content = response.getResult().getOutput().getText();

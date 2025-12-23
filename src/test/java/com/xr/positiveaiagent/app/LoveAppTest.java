@@ -3,11 +3,15 @@ package com.xr.positiveaiagent.app;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.UUID;
 
 @SpringBootTest
+@ImportAutoConfiguration(exclude = {
+        org.springframework.ai.autoconfigure.mcp.server.MpcServerAutoConfiguration.class
+})
 class LoveAppTest {
 
     @Resource
@@ -86,8 +90,13 @@ class LoveAppTest {
     void doChatWithMcp() {
         String chatId = UUID.randomUUID().toString();
         //测试地图MCP
-        String message = "我想和对象去约会，帮我推荐开封市区的景点";
-        String answer = loveApp.doChatWithMcp(message, chatId);
+//        String message = "我想和对象去约会，帮我推荐开封市区的景点";
+//        String answer = loveApp.doChatWithMcp(message, chatId);
+//        Assertions.assertNotNull(answer);
+
+        //测试地图MCP
+         String message = "帮我搜索哄另一半开心的图片";
+         String answer = loveApp.doChatWithMcp(message, chatId);
         Assertions.assertNotNull(answer);
     }
 }
