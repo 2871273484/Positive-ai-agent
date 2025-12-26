@@ -24,7 +24,7 @@ springdoc:
   group-configs:
     - group: 'default'
       paths-to-match: '/**'
-      packages-to-scan: com.xr.positiveaiagent.controlle
+      packages-to-scan: com.xr.positiveaiagent.controller
 knife4j:
   enable: true
   setting:
