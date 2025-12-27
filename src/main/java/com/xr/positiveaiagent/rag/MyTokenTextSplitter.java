@@ -2,14 +2,13 @@ package com.xr.positiveaiagent.rag;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 /**
  * 自定义基于Token分词器
  */
-@Component
+//@Component
 class MyTokenTextSplitter {
     public List<Document> splitDocuments(List<Document> documents) {
         TokenTextSplitter splitter = new TokenTextSplitter();

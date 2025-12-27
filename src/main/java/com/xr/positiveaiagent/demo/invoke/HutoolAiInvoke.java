@@ -6,7 +6,6 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
@@ -16,7 +15,7 @@ import java.util.Map;
  * Http方式调用AI大模型
  * 使用 Hutool 工具类调用阿里云百炼 Chat Completions API
  */
-@Component
+//@Component
 public class HutoolAiInvoke {
     // 百炼 API 地址（兼容 OpenAI 格式）
     private static final String API_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";

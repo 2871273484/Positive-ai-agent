@@ -11,14 +11,13 @@ import com.alibaba.dashscope.exception.NoApiKeyException;
 import com.alibaba.dashscope.utils.JsonUtils;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
 /**
  * 阿里云AI SDK调用样例
  */
-@Component
+//@Component
 public class SdkAiInvoke {
 
     // 2. 实例变量，通过@Value注入配置值
