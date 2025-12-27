@@ -29,7 +29,6 @@ public class WebSearchTool {
     }
 
     @Tool(
-            name = "baiduSearch", // 增加唯一名称，强化AI识别度
             description = "Use this tool to search for real-time, public, and broad external information from Baidu Search Engine (network-wide search). This tool is exclusively for solving user questions that require **general external data from the entire network** (e.g., recommending niche couple check-in spots in a city, finding popular couple conflict resolution strategies, acquiring public knowledge of current events). DO NOT use this tool for fetching content from a **specific website/URL** (use webScraping tool instead), nor for file operations, PDF generation, terminal execution, or resource download tasks."
     )
     public String searchWeb(
