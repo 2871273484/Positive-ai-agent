@@ -17,15 +17,16 @@ public class ToolRegistration {
     private String searchApiKey;
 
     @Bean
-    public ToolCallbackProvider myToolCallbackProvider(/* Other dependencies */) {
+    public ToolCallbackProvider myToolCallbackProvider() {
         // Ensure the service passed in is not null
         return MethodToolCallbackProvider.builder().toolObjects(new FileOperationTool(),
-                        new WebSearchTool(searchApiKey),
+//                        new WebSearchTool(searchApiKey),
                         new WebScrapingTool(),
                         new ResourceDownloadTool(),
                         new TerminalOperationTool(),
                         new PDFGenerationTool(),
-                new ImageSearchTool()
+                new ImageSearchTool(),
+                new TerminateTool()
                 )
                 .build();
     }
@@ -33,18 +34,20 @@ public class ToolRegistration {
     @Bean
     public ToolCallback[] allTools() {
         FileOperationTool fileOperationTool = new FileOperationTool();
-        WebSearchTool webSearchTool = new WebSearchTool(searchApiKey);
+//        WebSearchTool webSearchTool = new WebSearchTool(searchApiKey);
         WebScrapingTool webScrapingTool = new WebScrapingTool();
         ResourceDownloadTool resourceDownloadTool = new ResourceDownloadTool();
         TerminalOperationTool terminalOperationTool = new TerminalOperationTool();
         PDFGenerationTool pdfGenerationTool = new PDFGenerationTool();
+        TerminateTool terminateTool = new TerminateTool();
         return ToolCallbacks.from(
                 fileOperationTool,
-                webSearchTool,
+//                webSearchTool,
                 webScrapingTool,
                 resourceDownloadTool,
                 terminalOperationTool,
-                pdfGenerationTool
+                pdfGenerationTool,
+                terminateTool
         );
     }
 }
