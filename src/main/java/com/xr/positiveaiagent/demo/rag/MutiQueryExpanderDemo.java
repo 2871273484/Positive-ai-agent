@@ -14,8 +14,8 @@ public class MutiQueryExpanderDemo {
     @Resource
     private final ChatClient.Builder chatClientBuilder;
 
-    public MutiQueryExpanderDemo(ChatModel dashscopeChatModel) {
-        this.chatClientBuilder = ChatClient.builder(dashscopeChatModel);
+    public MutiQueryExpanderDemo(ChatModel ollamaChatModel) {
+        this.chatClientBuilder = ChatClient.builder(ollamaChatModel);
     }
     public List<Query> expand(String  query) {
         MultiQueryExpander queryExpander = MultiQueryExpander.builder()

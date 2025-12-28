@@ -13,10 +13,10 @@ public class QueryRewriter {
     private final QueryTransformer queryTransformer;
     /**
      * 构造函数，初始化查询重写转换器
-     * @param dashscopeChatModel
+     * @param ollamaChatModel
      */
-    public QueryRewriter(ChatModel dashscopeChatModel) {
-        ChatClient.Builder builder = ChatClient.builder(dashscopeChatModel);
+    public QueryRewriter(ChatModel ollamaChatModel) {
+        ChatClient.Builder builder = ChatClient.builder(ollamaChatModel);
         // 创建查询重写转换器
         queryTransformer = RewriteQueryTransformer.builder()
                 .chatClientBuilder(builder)

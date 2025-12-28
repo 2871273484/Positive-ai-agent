@@ -9,11 +9,11 @@ import org.springframework.boot.CommandLineRunner;
 //@Component
 public class SpringAiAiInvoke implements CommandLineRunner {
     @Resource
-    private ChatModel dashscopeChatModel;
+    private ChatModel ollamaChatModel;
 
     @Override
     public void run(String... args) throws Exception {
-        AssistantMessage assitantMessage = dashscopeChatModel.call(new Prompt("你好呀"))
+        AssistantMessage assitantMessage = ollamaChatModel.call(new Prompt("你好呀"))
                 .getResult()
                 .getOutput();
         System.out.println(assitantMessage.getText());

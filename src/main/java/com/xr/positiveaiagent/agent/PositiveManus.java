@@ -5,6 +5,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PositiveManus extends ToolCallAgent {
 
-    public PositiveManus(ToolCallbackProvider myToolCallbackProvider, ChatModel dashscopeChatModel, ToolCallback[] allTools) {
+    public PositiveManus(ToolCallbackProvider myToolCallbackProvider, @Qualifier("ollamaChatModel") ChatModel ollamaChatModel, ToolCallback[] allTools) {
         super(myToolCallbackProvider);
         this.setName("PositiveManus");
         String SYSTEM_PROMPT = """
@@ -30,7 +31,7 @@ public class PositiveManus extends ToolCallAgent {
         this.setNextStepPrompt(NEXT_STEP_PROMPT);
         this.setMaxSteps(20);
         // 初始化 AI 对话客户端
-        ChatClient chatClient = ChatClient.builder(dashscopeChatModel)
+        ChatClient chatClient = ChatClient.builder(ollamaChatModel)
                 .defaultAdvisors(new MyLoggerAdvisor())
 //                .defaultToolCallbacks(myToolCallbackProvider)
                 .build();

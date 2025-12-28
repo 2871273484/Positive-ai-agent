@@ -4,7 +4,6 @@ import com.xr.positiveaiagent.agent.PositiveManus;
 import com.xr.positiveaiagent.app.LoveApp;
 import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
@@ -32,26 +31,26 @@ public class AiController {
     private ToolCallback[] allTools;
 
     @Resource
-    private ChatModel dashscopeChatModel;
+    private ChatModel ollamaChatModel;
 
     @Resource
     private ToolCallbackProvider myToolCallbackProvider;
 
     @GetMapping("/love_app/chat/sync")
-    public String doChatWithLoveAppSync(String message, String chatId, HttpServletRequest request) {
-        userService.getLoginUser(request);
+    public String doChatWithLoveAppSync(String message, String chatId) {
+//        userService.getLoginUser(request);
         return loveApp.doChat(message, chatId);
     }
 
     @GetMapping(value = "/love_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithLoveAppSSE(String message, String chatId, HttpServletRequest request) {
-        userService.getLoginUser(request);
+    public Flux<String> doChatWithLoveAppSSE(String message, String chatId) {
+//        userService.getLoginUser(request);
         return loveApp.doChatByStream(message, chatId);
     }
 
     @GetMapping(value = "/love_app/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId, HttpServletRequest request) {
-        userService.getLoginUser(request);
+    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId) {
+//        userService.getLoginUser(request);
         return loveApp.doChatByStream(message, chatId)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
@@ -59,8 +58,8 @@ public class AiController {
     }
 
     @GetMapping("/love_app/chat/sse/emitter")
-    public SseEmitter doChatWithLoveAppSseEmitter(String message, String chatId, HttpServletRequest request) {
-        userService.getLoginUser(request);
+    public SseEmitter doChatWithLoveAppSseEmitter(String message, String chatId) {
+//        userService.getLoginUser(request);
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter emitter = new SseEmitter(180000L); // 3分钟超时
         // 获取 Flux 数据流并直接订阅
@@ -90,9 +89,9 @@ public class AiController {
      * @return
      */
     @GetMapping("/manus/chat")
-    public SseEmitter doChatWithManus(String message, HttpServletRequest request) {
-        userService.getLoginUser(request);
-        PositiveManus positiveManus = new PositiveManus(myToolCallbackProvider, dashscopeChatModel, allTools);
+    public SseEmitter doChatWithManus(String message) {
+//        userService.getLoginUser(request);
+        PositiveManus positiveManus = new PositiveManus(myToolCallbackProvider, ollamaChatModel, allTools);
         return positiveManus.runStream(message);
     }
 }

@@ -10,13 +10,13 @@ import java.util.List;
 //@Component
 class MyKeywordEnricher {
     @Resource
-    private ChatModel dashscopeChatModel;
+    private ChatModel ollamaChatModel;
 
     @Resource
     private LoveAppDocumentLoader loveAppDocumentLoader;
 
     List<Document> enrichDocuments(List<Document> documents) {
-        KeywordMetadataEnricher enricher = new KeywordMetadataEnricher(this.dashscopeChatModel, 5);
+        KeywordMetadataEnricher enricher = new KeywordMetadataEnricher(this.ollamaChatModel, 5);
         return enricher.apply(documents);
     }
 
