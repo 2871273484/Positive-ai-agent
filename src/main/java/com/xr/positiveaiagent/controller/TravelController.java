@@ -1,12 +1,8 @@
 package com.xr.positiveaiagent.controller;
 
-import com.xr.positiveaiagent.agent.PositiveManus;
-import com.xr.positiveaiagent.app.LoveApp;
+import com.xr.positiveaiagent.app.TravelApp;
 import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,51 +15,40 @@ import java.io.IOException;
 
 @RestController
 @RequestMapping("/ai")
-public class AiController {
-
+public class TravelController {
     @Resource
     private UserService userService;
 
     @Resource
-    private LoveApp loveApp;
+    private TravelApp travelApp;
 
-    @Resource
-    private ToolCallback[] allTools;
-
-    @Resource
-    private ChatModel ollamaChatModel;
-
-    @Resource
-    private ToolCallbackProvider myToolCallbackProvider;
-
-    @GetMapping("/love_app/chat/sync")
-    public String doChatWithLoveAppSync(String message, String chatId) {
+    @GetMapping("/travel_app/chat/sync")
+    public String doChatWithTravelAppSync(String message, String chatId) {
 //        userService.getLoginUser(request);
-        return loveApp.doChat(message, chatId);
+        return travelApp.doChat(message, chatId);
     }
 
-    @GetMapping(value = "/love_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithLoveAppSSE(String message, String chatId) {
+    @GetMapping(value = "/travel_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> doChatWithTravelAppSSE(String message, String chatId) {
 //        userService.getLoginUser(request);
-        return loveApp.doChatByStream(message, chatId);
+        return travelApp.doChatByStream(message, chatId);
     }
 
-    @GetMapping(value = "/love_app/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId) {
+    @GetMapping(value = "/travel_app/chat/server_sent_event")
+    public Flux<ServerSentEvent<String>> doChatWithTravelAppServerSentEvent(String message, String chatId) {
 //        userService.getLoginUser(request);
-        return loveApp.doChatByStream(message, chatId)
+        return travelApp.doChatByStream(message, chatId)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
                         .build());
     }
-
     @GetMapping("/love_app/chat/sse/emitter")
     public SseEmitter doChatWithLoveAppSseEmitter(String message, String chatId) {
 //        userService.getLoginUser(request);
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter emitter = new SseEmitter(180000L); // 3分钟超时
         // 获取 Flux 数据流并直接订阅
-        loveApp.doChatByStream(message, chatId)
+        travelApp.doChatByStream(message, chatId)
                 .subscribe(
                         // 处理每条消息
                         chunk -> {
@@ -82,16 +67,4 @@ public class AiController {
         return emitter;
     }
 
-    /**
-     * 流式调用 Manus 超级智能体
-     *
-     * @param message
-     * @return
-     */
-    @GetMapping("/manus/chat")
-    public SseEmitter doChatWithManus(String message) {
-//        userService.getLoginUser(request);
-        PositiveManus positiveManus = new PositiveManus(myToolCallbackProvider, ollamaChatModel, allTools);
-        return positiveManus.runStream(message);
-    }
 }
