@@ -165,24 +165,127 @@ const formatMessage = (content) => {
   const imageBlockRegex = /\[IMAGES\]([\s\S]*?)\[\/IMAGES\]/g
   const imageBlocks = []
   result = result.replace(imageBlockRegex, (match, imageData) => {
-    console.log('解析图片数据，原始长度:', imageData.length)
     const lines = imageData.trim().split('\n')
-    console.log('图片数据行数:', lines.length)
     const images = lines.filter(line => line.trim().startsWith('data:image'))
-    console.log('有效图片数量:', images.length)
     
     if (images.length === 0) {
-      console.log('未找到有效图片数据')
       return '<div class="no-images">未找到图片</div>'
     }
     
-    const imageHtml = images.map((base64, idx) => {
-      console.log(`图片 ${idx + 1} Base64长度:`, base64.trim().length)
+    const imageHtml = images.map((base64) => {
       return `<div class="image-item"><img src="${base64.trim()}" class="chat-image" onclick="window.open(this.src, '_blank')" /></div>`
     }).join('')
     
     const placeholder = `__IMAGE_BLOCK_${imageBlocks.length}__`
     imageBlocks.push(`<div class="image-gallery">${imageHtml}</div>`)
+    return placeholder
+  })
+  
+  // 处理代码块 ```language ... ``` (支持多行)
+  const codeBlocks = []
+  
+  // 代码语法高亮
+  const highlightCode = (code, lang) => {
+    let highlighted = code
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+    
+    // 在注释前添加换行
+    highlighted = highlighted.replace(/([^\n\s])(\/\/|#(?!\[)|--\s|\/\*)/g, '$1\n$2')
+    
+    // 保存字符串，避免被其他规则影响
+    const strings = []
+    highlighted = highlighted.replace(/"([^"\\]|\\.)*"/g, (match) => {
+      strings.push(`<span class="hl-string">${match}</span>`)
+      return `__STRING_${strings.length - 1}__`
+    })
+    
+    // 保存注释
+    const comments = []
+    // 单行注释 //
+    highlighted = highlighted.replace(/(\/\/[^\n]*)/g, (match) => {
+      comments.push(`<span class="hl-comment">${match}</span>`)
+      return `__COMMENT_${comments.length - 1}__`
+    })
+    // 多行注释 /* */
+    highlighted = highlighted.replace(/(\/\*[\s\S]*?\*\/)/g, (match) => {
+      comments.push(`<span class="hl-comment">${match}</span>`)
+      return `__COMMENT_${comments.length - 1}__`
+    })
+    // Python/Shell 注释 #
+    highlighted = highlighted.replace(/(#[^\n]*)/g, (match) => {
+      comments.push(`<span class="hl-comment">${match}</span>`)
+      return `__COMMENT_${comments.length - 1}__`
+    })
+    
+    // Java/JavaScript 关键字
+    const keywords = ['public', 'private', 'protected', 'static', 'final', 'class', 'interface', 'extends', 'implements', 'new', 'return', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'try', 'catch', 'finally', 'throw', 'throws', 'void', 'int', 'long', 'double', 'float', 'boolean', 'char', 'byte', 'short', 'null', 'true', 'false', 'this', 'super', 'import', 'package', 'const', 'let', 'var', 'function', 'async', 'await', 'export', 'default', 'from']
+    keywords.forEach(kw => {
+      const regex = new RegExp(`\\b(${kw})\\b`, 'g')
+      highlighted = highlighted.replace(regex, '<span class="hl-keyword">$1</span>')
+    })
+    
+    // 类名（大写开头的单词）
+    highlighted = highlighted.replace(/\b([A-Z][a-zA-Z0-9_]*)\b/g, '<span class="hl-class">$1</span>')
+    
+    // 方法名（后面跟着括号的单词）
+    highlighted = highlighted.replace(/\b([a-z][a-zA-Z0-9_]*)\s*\(/g, '<span class="hl-method">$1</span>(')
+    
+    // 数字
+    highlighted = highlighted.replace(/\b(\d+\.?\d*)\b/g, '<span class="hl-number">$1</span>')
+    
+    // 注解 @xxx
+    highlighted = highlighted.replace(/(@\w+)/g, '<span class="hl-annotation">$1</span>')
+    
+    // 还原字符串
+    strings.forEach((str, i) => {
+      highlighted = highlighted.replace(`__STRING_${i}__`, str)
+    })
+    
+    // 还原注释
+    comments.forEach((comment, i) => {
+      highlighted = highlighted.replace(`__COMMENT_${i}__`, comment)
+    })
+    
+    return highlighted
+  }
+  
+  // 匹配完整的代码块
+  result = result.replace(/```(\w*)\s*\n([\s\S]*?)\n```/g, (match, lang, code) => {
+    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`
+    const langLabel = lang ? `<span class="code-lang">${lang}</span>` : ''
+    const formattedCode = highlightCode(code, lang)
+    codeBlocks.push(`<div class="code-block">${langLabel}<pre><code>${formattedCode}</code></pre></div>`)
+    return placeholder
+  })
+  
+  // 再次尝试匹配没有换行的代码块
+  result = result.replace(/```(\w*)([\s\S]*?)```/g, (match, lang, code) => {
+    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`
+    const langLabel = lang ? `<span class="code-lang">${lang}</span>` : ''
+    const formattedCode = highlightCode(code.trim(), lang)
+    codeBlocks.push(`<div class="code-block">${langLabel}<pre><code>${formattedCode}</code></pre></div>`)
+    return placeholder
+  })
+  
+  // 处理未闭合的代码块（流式传输中）
+  const unclosedCodeMatch = result.match(/```(\w*)\s*\n?([\s\S]*)$/)
+  if (unclosedCodeMatch && !result.includes('__CODE_BLOCK_')) {
+    const lang = unclosedCodeMatch[1]
+    const code = unclosedCodeMatch[2]
+    const langLabel = lang ? `<span class="code-lang">${lang}</span>` : ''
+    const formattedCode = highlightCode(code, lang)
+    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`
+    codeBlocks.push(`<div class="code-block">${langLabel}<pre><code>${formattedCode}</code></pre></div>`)
+    result = result.replace(/```(\w*)\s*\n?([\s\S]*)$/, placeholder)
+  }
+  
+  // 处理行内代码 `code`
+  const inlineCodeBlocks = []
+  result = result.replace(/`([^`\n]+)`/g, (match, code) => {
+    const placeholder = `__INLINE_CODE_${inlineCodeBlocks.length}__`
+    inlineCodeBlocks.push(`<code class="inline-code">${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`)
     return placeholder
   })
   
@@ -218,10 +321,37 @@ const formatMessage = (content) => {
     return placeholder
   })
   
+  // 处理标题 ### 标题
+  result = result.replace(/^#### (.+)$/gm, '<h4 class="md-h4">$1</h4>')
+  result = result.replace(/^### (.+)$/gm, '<h3 class="md-h3">$1</h3>')
+  result = result.replace(/^## (.+)$/gm, '<h2 class="md-h2">$1</h2>')
+  result = result.replace(/^# (.+)$/gm, '<h1 class="md-h1">$1</h1>')
+  
+  // 处理带emoji的标题格式（如：👋 友好开场、✅ 步骤 1:）
+  result = result.replace(/^([\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|✅|❌|⚠️|💡|📌|🔥|⭐|🎯|📝|🚀|💻|🔧|📦|🎨|🌟)\s*(.+)$/gmu, '<div class="emoji-title"><span class="emoji">$1</span><span class="title-text">$2</span></div>')
+  
+  // 处理有序列表（数字列表）
+  result = result.replace(/^(\d+)\.\s+(.+)$/gm, '<div class="list-item ordered"><span class="list-number">$1.</span><span class="list-content">$2</span></div>')
+  
+  // 处理无序列表（- 或 * 开头）
+  result = result.replace(/^[-*]\s+(.+)$/gm, '<div class="list-item unordered"><span class="list-bullet">•</span><span class="list-content">$1</span></div>')
+  
+  // 处理带checkbox的列表 ✅ 或 ☑️
+  result = result.replace(/^(✅|☑️|✔️)\s*(.+)$/gm, '<div class="list-item checkbox checked"><span class="checkbox-icon">$1</span><span class="list-content">$2</span></div>')
+  
   // 处理 **粗体**
   result = result.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   
-  // HTML 转义和换行处理（保留已处理的 HTML 标签）
+  // 处理 *斜体*
+  result = result.replace(/\*([^*]+)\*/g, '<em>$1</em>')
+  
+  // 处理分隔线 ---
+  result = result.replace(/^---$/gm, '<hr class="md-hr">')
+  
+  // 处理引用 > 内容
+  result = result.replace(/^>\s*(.+)$/gm, '<blockquote class="md-quote">$1</blockquote>')
+  
+  // HTML 转义和换行处理
   result = result.replace(/\n/g, '<br>')
   
   // 还原所有特殊块
@@ -236,6 +366,12 @@ const formatMessage = (content) => {
   })
   imageBlocks.forEach((block, index) => {
     result = result.replace(`__IMAGE_BLOCK_${index}__`, block)
+  })
+  codeBlocks.forEach((block, index) => {
+    result = result.replace(`__CODE_BLOCK_${index}__`, block)
+  })
+  inlineCodeBlocks.forEach((block, index) => {
+    result = result.replace(`__INLINE_CODE_${index}__`, block)
   })
   tableBlocks.forEach((block, index) => {
     result = result.replace(`__TABLE_BLOCK_${index}__`, block)
@@ -451,6 +587,7 @@ onMounted(scrollToBottom)
   border-bottom-left-radius: 4px;
   border: 1px solid #e8e8e8;
   font-family: "Microsoft YaHei", "SimHei", "Heiti SC", sans-serif;
+  font-weight: normal;
 }
 
 .message-time {
@@ -629,13 +766,204 @@ onMounted(scrollToBottom)
 /* 粗体样式 */
 .message-bubble :deep(strong) {
   color: #333;
-  font-weight: 600;
+  font-weight: 700;
+  display: inline;
 }
 
-/* 网页搜索内容样式 - 段落首行缩进，左对齐 */
+/* 斜体样式 */
+.message-bubble :deep(em) {
+  font-style: italic;
+  color: #555;
+  display: inline;
+  font-weight: normal;
+}
+
+/* 普通文本样式 */
+.message-bubble :deep(span),
+.message-bubble :deep(div:not(.code-block):not(.image-gallery):not(.saved-paths):not(.list-item):not(.emoji-title)) {
+  font-weight: normal;
+}
+
+/* 标题样式 */
+.message-bubble :deep(.md-h1) {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 20px 0 12px 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #e8e8e8;
+}
+
+.message-bubble :deep(.md-h2) {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 18px 0 10px 0;
+}
+
+.message-bubble :deep(.md-h3) {
+  font-size: 17px;
+  font-weight: 600;
+  color: #333;
+  margin: 16px 0 8px 0;
+}
+
+.message-bubble :deep(.md-h4) {
+  font-size: 15px;
+  font-weight: 600;
+  color: #444;
+  margin: 14px 0 6px 0;
+}
+
+/* Emoji标题样式 */
+.message-bubble :deep(.emoji-title) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 16px 0 8px 0;
+}
+
+.message-bubble :deep(.emoji-title .emoji) {
+  font-size: 18px;
+}
+
+/* 列表样式 */
+.message-bubble :deep(.list-item) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0;
+  line-height: 1.6;
+}
+
+.message-bubble :deep(.list-item.ordered .list-number) {
+  color: #666;
+  font-weight: 500;
+  min-width: 20px;
+}
+
+.message-bubble :deep(.list-item.unordered .list-bullet) {
+  color: #999;
+  font-size: 8px;
+  margin-top: 6px;
+}
+
+.message-bubble :deep(.list-item.checkbox .checkbox-icon) {
+  color: #52c41a;
+}
+
+.message-bubble :deep(.list-content) {
+  flex: 1;
+}
+
+/* 代码块样式 */
+.message-bubble :deep(.code-block) {
+  position: relative;
+  margin: 12px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8f9fa;
+  border: 1px solid #e1e4e8;
+}
+
+.message-bubble :deep(.code-block .code-lang) {
+  display: none;
+}
+
+.message-bubble :deep(.code-block pre) {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  background: transparent;
+}
+
+.message-bubble :deep(.code-block code) {
+  font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #24292e;
+  display: block;
+  white-space: pre;
+  word-wrap: normal;
+  tab-size: 4;
+  font-weight: normal;
+}
+
+/* 行内代码样式 */
+.message-bubble :deep(.inline-code) {
+  background: #f5f5f5;
+  color: #e83e8c;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 13px;
+}
+
+/* 代码语法高亮样式 */
+.message-bubble :deep(.hl-keyword) {
+  color: #af00db;
+  font-weight: normal;
+}
+
+.message-bubble :deep(.hl-class) {
+  color: #267f99;
+  font-weight: normal;
+}
+
+.message-bubble :deep(.hl-method) {
+  color: #795e26;
+  font-weight: normal;
+}
+
+.message-bubble :deep(.hl-string) {
+  color: #a31515;
+  font-weight: normal;
+}
+
+.message-bubble :deep(.hl-comment) {
+  color: #008000;
+  font-style: italic;
+  font-weight: normal;
+}
+
+.message-bubble :deep(.hl-number) {
+  color: #098658;
+  font-weight: normal;
+}
+
+.message-bubble :deep(.hl-annotation) {
+  color: #808000;
+  font-weight: normal;
+}
+
+/* 引用样式 */
+.message-bubble :deep(.md-quote) {
+  border-left: 4px solid #7b68ee;
+  padding: 8px 16px;
+  margin: 12px 0;
+  background: #f9f9ff;
+  color: #555;
+  font-style: italic;
+}
+
+/* 分隔线样式 */
+.message-bubble :deep(.md-hr) {
+  border: none;
+  border-top: 1px solid #e8e8e8;
+  margin: 16px 0;
+}
+
+/* 网页搜索内容样式 */
 .message-bubble {
   text-align: left;
-  white-space: pre-wrap;
+}
+
+.message-bubble :deep(br) {
+  display: block;
+  content: "";
 }
 
 /* 搜索结果文章样式 */

@@ -7,7 +7,7 @@ const API_BASE_URL = process.env.NODE_ENV === 'production'
 
 /**
  * SSE 连接管理类
- * 单次请求，不自动重连
+ * 使用 fetch 实现，支持携带 Cookie 凭证
  */
 class SSEConnection {
   constructor(url, params, onMessage, onError, onComplete) {
@@ -16,14 +16,14 @@ class SSEConnection {
     this.onMessage = onMessage
     this.onError = onError
     this.onComplete = onComplete
-    this.eventSource = null
+    this.abortController = null
     this.isClosed = false
-    this.responseTimeout = 60000 // 60秒响应超时
+    this.responseTimeout = 3600000 // 1小时响应超时
     this.timeoutTimer = null
     this.hasReceivedMessage = false
   }
 
-  connect() {
+  async connect() {
     if (this.isClosed) return
 
     // 构建带参数的URL
@@ -33,42 +33,75 @@ class SSEConnection {
     
     const fullUrl = `${API_BASE_URL}${this.url}?${queryString}`
     
-    // 创建EventSource
-    this.eventSource = new EventSource(fullUrl)
+    // 创建 AbortController 用于取消请求
+    this.abortController = new AbortController()
     
     // 设置响应超时
     this.startTimeout()
 
-    this.eventSource.onmessage = event => {
-      const data = event.data
-      
-      // 收到消息，清除超时计时器
-      this.hasReceivedMessage = true
-      this.clearTimeout()
-      
-      // 检查是否是特殊标记
-      if (data === '[DONE]') {
-        if (this.onComplete) this.onComplete()
-        this.close()
-      } else if (data && data.trim()) {
-        // 处理普通消息
-        if (this.onMessage) this.onMessage(data)
+    try {
+      const response = await fetch(fullUrl, {
+        method: 'GET',
+        credentials: 'include', // 关键：携带 Cookie/Session
+        headers: {
+          'Accept': 'text/event-stream',
+          'Cache-Control': 'no-cache'
+        },
+        signal: this.abortController.signal
+      })
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('未登录，请先登录')
+        }
+        throw new Error(`请求失败: ${response.status}`)
       }
-    }
-    
-    this.eventSource.onerror = () => {
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      while (!this.isClosed) {
+        const { done, value } = await reader.read()
+        
+        if (done) {
+          this.clearTimeout()
+          if (this.onComplete) this.onComplete()
+          this.close()
+          break
+        }
+
+        // 收到消息，清除超时计时器
+        this.hasReceivedMessage = true
+        this.clearTimeout()
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || '' // 保留未完成的行
+
+        for (const line of lines) {
+          if (line.startsWith('data:')) {
+            const data = line.slice(5).trim()
+            
+            if (data === '[DONE]') {
+              if (this.onComplete) this.onComplete()
+              this.close()
+              return
+            } else if (data) {
+              if (this.onMessage) this.onMessage(data)
+            }
+          }
+        }
+      }
+    } catch (error) {
       this.clearTimeout()
       
-      // 收到过消息说明流正常结束
-      if (this.hasReceivedMessage) {
-        if (this.onComplete) this.onComplete()
-        this.close()
+      if (error.name === 'AbortError') {
         return
       }
-      
-      // 没收到消息就出错，通知错误
-      console.error('SSE 连接错误')
-      if (this.onError) this.onError(new Error('连接失败，请检查网络或稍后重试'))
+
+      console.error('SSE 连接错误:', error)
+      if (this.onError) this.onError(error)
       this.close()
     }
   }
@@ -78,7 +111,9 @@ class SSEConnection {
     this.timeoutTimer = setTimeout(() => {
       if (!this.hasReceivedMessage && !this.isClosed) {
         console.error('SSE 响应超时')
-        if (this.onError) this.onError(new Error('AI 响应超时，请稍后重试'))
+        // 清除本地登录状态
+        localStorage.removeItem('userInfo')
+        if (this.onError) this.onError(new Error('身份已过期，请重新登录'))
         this.close()
       }
     }, this.responseTimeout)
@@ -95,21 +130,15 @@ class SSEConnection {
     if (this.isClosed) return
     this.isClosed = true
     this.clearTimeout()
-    if (this.eventSource) {
-      this.eventSource.close()
-      this.eventSource = null
+    if (this.abortController) {
+      this.abortController.abort()
+      this.abortController = null
     }
   }
 }
 
 /**
  * 封装SSE连接
- * @param {string} url - 接口路径
- * @param {object} params - 请求参数
- * @param {function} onMessage - 消息回调
- * @param {function} onError - 错误回调
- * @param {function} onComplete - 完成回调
- * @returns {SSEConnection} SSE连接实例
  */
 export const connectSSE = (url, params, onMessage, onError, onComplete) => {
   const connection = new SSEConnection(url, params, onMessage, onError, onComplete)
@@ -117,7 +146,7 @@ export const connectSSE = (url, params, onMessage, onError, onComplete) => {
   return connection
 }
 
-// 情感顾问聊天
+// 情感顾问聊天 - 移除 request 参数，后端会自动从 HttpServletRequest 获取 Session
 export const chatWithLoveApp = (message, chatId, onMessage, onError, onComplete) => {
   return connectSSE('/ai/love_app/chat/sse', { message, chatId }, onMessage, onError, onComplete)
 }
@@ -145,7 +174,8 @@ export const chatWithManus = (message, chatId, onMessage, onError, onComplete) =
 // 图片搜索 - 直接返回 Base64 图片
 export const searchImages = async (query, count = 3) => {
   const response = await axios.get(`${API_BASE_URL}/ai/image/search`, {
-    params: { query, count }
+    params: { query, count },
+    withCredentials: true
   })
   return response.data
 }
@@ -157,4 +187,4 @@ export default {
   chatWithProgrammingApp,
   chatWithManus,
   searchImages
-} 
+}

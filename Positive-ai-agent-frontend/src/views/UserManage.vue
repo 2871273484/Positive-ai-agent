@@ -145,6 +145,7 @@ import { useRouter } from 'vue-router'
 import { message, Modal, Spin } from 'ant-design-vue'
 import dayjs from 'dayjs'
 import { getUserListPage, deleteUser, updateUser, userLogout, getCurrentUser } from '@/api/user'
+import activityMonitor from '@/utils/activityMonitor'
 
 const router = useRouter()
 const loading = ref(false)
@@ -255,10 +256,14 @@ const handleLogout = async () => {
   try {
     await userLogout()
     localStorage.removeItem('userInfo')
+    activityMonitor.stop()
     message.success('已成功退出登录')
     router.push('/login')
   } catch (error) {
-    message.error(error.message || '退出失败')
+    localStorage.removeItem('userInfo')
+    activityMonitor.stop()
+    message.success('已成功退出登录')
+    router.push('/login')
   }
 }
 

@@ -3,6 +3,7 @@ package com.xr.positiveaiagent.controller;
 import com.xr.positiveaiagent.app.ProgrammingApp;
 import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,28 +25,28 @@ public class ProgrammingController {
     private ProgrammingApp programmingApp;
 
     @GetMapping("/programmingApp_app/chat/sync")
-    public String doChatWithTravelAppSync(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public String doChatWithTravelAppSync(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return programmingApp.doChat(message, chatId);
     }
 
     @GetMapping(value = "/programmingApp_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithTravelAppSSE(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public Flux<String> doChatWithTravelAppSSE(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return programmingApp.doChatByStream(message, chatId);
     }
 
     @GetMapping(value = "/programmingApp_app/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithTravelAppServerSentEvent(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public Flux<ServerSentEvent<String>> doChatWithTravelAppServerSentEvent(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return programmingApp.doChatByStream(message, chatId)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
                         .build());
     }
     @GetMapping("/programmingApp_app/chat/sse/emitter")
-    public SseEmitter doChatWithLoveAppSseEmitter(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public SseEmitter doChatWithLoveAppSseEmitter(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter emitter = new SseEmitter(180000L); // 3分钟超时
         // 获取 Flux 数据流并直接订阅

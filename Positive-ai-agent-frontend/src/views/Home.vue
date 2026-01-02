@@ -179,6 +179,7 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { UserOutlined, TeamOutlined, LogoutOutlined } from '@ant-design/icons-vue'
 import { userLogout, getCurrentUser, updateUser } from '@/api/user'
+import activityMonitor from '@/utils/activityMonitor'
 
 const router = useRouter()
 const userInfo = ref(null)
@@ -208,12 +209,15 @@ const handleLogout = async () => {
     localStorage.removeItem('userInfo')
     userInfo.value = null
     showProfile.value = false
+    // 停止活动监测
+    activityMonitor.stop()
     message.success('已成功退出登录')
   } catch (error) {
     // 即使后端退出失败，也清除本地登录状态
     localStorage.removeItem('userInfo')
     userInfo.value = null
     showProfile.value = false
+    activityMonitor.stop()
     message.success('已成功退出登录')
   }
 }

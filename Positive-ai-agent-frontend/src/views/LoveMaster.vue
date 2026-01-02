@@ -14,9 +14,12 @@
 
 <script setup>
 import { ref, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { Modal } from 'ant-design-vue'
 import ChatLayout from '../components/ChatLayout.vue'
 import { chatWithLoveApp } from '../api'
 
+const router = useRouter()
 const messages = ref([])
 const connectionStatus = ref('disconnected')
 const chatId = ref(generateChatId())
@@ -68,6 +71,22 @@ const handleSend = (message) => {
     (error) => {
       connectionStatus.value = 'error'
       console.error('聊天错误:', error.message)
+      // 显示错误提示弹窗
+      if (error.message.includes('身份已过期') || error.message.includes('未登录')) {
+        Modal.warning({
+          title: '登录已过期',
+          content: error.message,
+          okText: '去登录',
+          onOk: () => {
+            router.push('/login')
+          }
+        })
+      } else {
+        Modal.error({
+          title: '请求失败',
+          content: error.message
+        })
+      }
     },
     // onComplete 回调
     () => {

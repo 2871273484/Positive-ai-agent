@@ -7,6 +7,7 @@ import App from './App.vue'
 import router from './router'
 import { createHead } from '@vueuse/head'
 import './style.css'
+import activityMonitor from './utils/activityMonitor'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -22,3 +23,6 @@ app.use(router)
 app.use(head)
 app.use(Antd)
 app.mount('#app')
+
+// 启动用户活动监测（1分钟无操作自动退出）
+activityMonitor.checkAndStart()

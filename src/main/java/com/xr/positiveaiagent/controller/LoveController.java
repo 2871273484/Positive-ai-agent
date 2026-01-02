@@ -25,20 +25,20 @@ public class LoveController {
     private LoveApp loveApp;
 
     @GetMapping("/love_app/chat/sync")
-    public String doChatWithLoveAppSync(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public String doChatWithLoveAppSync(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return loveApp.doChat(message, chatId);
     }
 
     @GetMapping(value = "/love_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> doChatWithLoveAppSSE(String message, String chatId, HttpServletRequest request) {
-//        userService.getLoginUser(request);
+        userService.getLoginUser(request);
         return loveApp.doChatByStream(message, chatId);
     }
 
     @GetMapping(value = "/love_app/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return loveApp.doChatByStream(message, chatId)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
@@ -46,8 +46,8 @@ public class LoveController {
     }
 
     @GetMapping("/travel_app/chat/sse/emitter")
-    public SseEmitter doChatWithTravelAppSseEmitter(String message, String chatId) {
-//        userService.getLoginUser(request);
+    public SseEmitter doChatWithTravelAppSseEmitter(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter emitter = new SseEmitter(180000L); // 3分钟超时
         // 获取 Flux 数据流并直接订阅

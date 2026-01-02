@@ -87,6 +87,7 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { UserOutlined, LockOutlined } from '@ant-design/icons-vue'
 import { userLogin, userRegister } from '@/api/user'
+import activityMonitor from '@/utils/activityMonitor'
 
 const router = useRouter()
 const formRef = ref()
@@ -137,6 +138,8 @@ const handleSubmit = async () => {
         userPassword: formState.userPassword
       })
       localStorage.setItem('userInfo', JSON.stringify(res.data))
+      // 登录成功后启动活动监测
+      activityMonitor.start()
       message.success('登录成功')
       router.push('/home')
     } else {
