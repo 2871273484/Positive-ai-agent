@@ -1,7 +1,9 @@
 package com.xr.positiveaiagent.agent;
 
+import com.xr.positiveaiagent.agent.model.AgentState;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
 /**
  * ReAct (Reasoning and Acting) 模式的代理抽象类
  * 实现了思考-行动的循环模式
@@ -31,18 +33,37 @@ public abstract class ReActAgent extends BaseAgent {
      */
     @Override
     public String step() {
+        StringBuilder result = new StringBuilder();
         try {
+            // 思考阶段
             boolean shouldAct = think();
+            
             if (!shouldAct) {
-                //todo 判断是否需要结束
-//                setState(AgentState.FINISHED);
-                return "思考完成 - 无需行动";
+                setState(AgentState.FINISHED);
+                return result.toString();
             }
-            return act();
+            
+            // 获取工具名称（如果是 ToolCallAgent）
+            String toolDisplay = "";
+            if (this instanceof ToolCallAgent) {
+                toolDisplay = ((ToolCallAgent) this).getPendingToolNamesDisplay();
+            }
+            
+            // 显示正在调用的工具
+            if (!toolDisplay.isEmpty()) {
+                result.append("调用 ").append(toolDisplay).append(" ");
+            }
+            
+            // 行动阶段
+            String actResult = act();
+            if (actResult != null && !actResult.trim().isEmpty()) {
+                result.append(actResult);
+            }
+            
+            return result.toString();
         } catch (Exception e) {
-            // 记录异常日志  
             e.printStackTrace();
-            return "步骤执行失败: " + e.getMessage();
+            return "执行失败: " + e.getMessage();
         }
     }
 }

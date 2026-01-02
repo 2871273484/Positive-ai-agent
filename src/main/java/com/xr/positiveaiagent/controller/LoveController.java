@@ -3,6 +3,7 @@ package com.xr.positiveaiagent.controller;
 import com.xr.positiveaiagent.app.LoveApp;
 import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +31,7 @@ public class LoveController {
     }
 
     @GetMapping(value = "/love_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithLoveAppSSE(String message, String chatId) {
+    public Flux<String> doChatWithLoveAppSSE(String message, String chatId, HttpServletRequest request) {
 //        userService.getLoginUser(request);
         return loveApp.doChatByStream(message, chatId);
     }

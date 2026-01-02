@@ -90,64 +90,71 @@ public abstract class BaseAgent {
 
     /**
      * 运行代理（流式输出）
+     * 每执行一步就发送一次结果给前端
      *
      * @param userPrompt 用户提示词
      * @return SseEmitter实例
      */
     public SseEmitter runStream(String userPrompt) {
-        // 创建SseEmitter，设置较长的超时时间
         SseEmitter emitter = new SseEmitter(300000L); // 5分钟超时
 
-        // 使用线程异步处理，避免阻塞主线程
         CompletableFuture.runAsync(() -> {
             try {
                 if (this.state != AgentState.IDLE) {
-                    emitter.send("错误：无法从状态运行代理: " + this.state);
+                    emitter.send(SseEmitter.event().data("错误：代理当前状态不允许运行: " + this.state));
                     emitter.complete();
                     return;
                 }
                 if (StringUtils.isBlank(userPrompt)) {
-                    emitter.send("错误：不能使用空提示词运行代理");
+                    emitter.send(SseEmitter.event().data("错误：提示词不能为空"));
                     emitter.complete();
                     return;
                 }
 
-                // 更改状态
                 state = AgentState.RUNNING;
-                // 记录消息上下文
                 messageList.add(new UserMessage(userPrompt));
 
                 try {
                     for (int i = 0; i < maxSteps && state != AgentState.FINISHED; i++) {
                         int stepNumber = i + 1;
                         currentStep = stepNumber;
-                        log.info("Executing step " + stepNumber + "/" + maxSteps);
-
+                        
                         // 单步执行
                         String stepResult = step();
-                        String result = "Step " + stepNumber + ": " + stepResult;
-
-                        // 发送每一步的结果
-                        emitter.send(result);
+                        
+                        // 构建完整的步骤消息（步骤标题 + 结果合并，不换行）
+                        String stepName = toChineseNumber(stepNumber);
+                        StringBuilder stepMessage = new StringBuilder();
+                        stepMessage.append("第").append(stepName).append("步：");
+                        
+                        if (stepResult != null && !stepResult.isEmpty()) {
+                            // 去除多余换行，保持一行显示（图片除外）
+                            String result = stepResult.trim();
+                            stepMessage.append(result);
+                        }
+                        log.info("========== 发送步骤 {} ==========", stepNumber);
+                        log.info("消息长度: {}", stepMessage.length());
+                        
+                        // 一次性发送完整步骤消息
+                        emitter.send(SseEmitter.event().data(stepMessage.toString()));
                     }
-                    // 检查是否超出步骤限制
-                    if (currentStep >= maxSteps) {
+                    
+                    if (currentStep >= maxSteps && state != AgentState.FINISHED) {
                         state = AgentState.FINISHED;
-                        emitter.send("执行结束: 达到最大步骤 (" + maxSteps + ")");
+                        emitter.send(SseEmitter.event().data("已达到最大步骤数，任务终止"));
                     }
-                    // 正常完成
+                    
                     emitter.complete();
                 } catch (Exception e) {
                     state = AgentState.ERROR;
                     log.error("执行智能体失败", e);
                     try {
-                        emitter.send("执行错误: " + e.getMessage());
+                        emitter.send(SseEmitter.event().data("\n\n执行错误: " + e.getMessage()));
                         emitter.complete();
                     } catch (Exception ex) {
                         emitter.completeWithError(ex);
                     }
                 } finally {
-                    // 清理资源
                     this.cleanup();
                 }
             } catch (Exception e) {
@@ -155,7 +162,6 @@ public abstract class BaseAgent {
             }
         });
 
-        // 设置超时和完成回调
         emitter.onTimeout(() -> {
             this.state = AgentState.ERROR;
             this.cleanup();
@@ -185,5 +191,19 @@ public abstract class BaseAgent {
      */
     protected void cleanup() {
         // 子类可以重写此方法来清理资源
+    }
+    
+    /**
+     * 数字转中文
+     */
+    private String toChineseNumber(int num) {
+        String[] chinese = {"零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"};
+        if (num <= 10) {
+            return chinese[num];
+        } else if (num < 20) {
+            return "十" + (num % 10 == 0 ? "" : chinese[num % 10]);
+        } else {
+            return chinese[num / 10] + "十" + (num % 10 == 0 ? "" : chinese[num % 10]);
+        }
     }
 }

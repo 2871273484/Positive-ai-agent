@@ -63,16 +63,34 @@ public class TravelApp {
      * @return
      */
     public String doChat(String message, String chatId) {
-        ChatResponse chatResponse = chatClient
-                .prompt()
-                .user(message)
-                .advisors(spec ->
-                        spec.param(ChatMemory.CONVERSATION_ID, chatId))
-                .call()
-                .chatResponse();
-        String content = chatResponse.getResult().getOutput().getText();
-        log.info("content: {}", content);
-        return content;
+        try {
+            ChatResponse chatResponse = chatClient
+                    .prompt()
+                    .user(message)
+                    .advisors(spec ->
+                            spec.param(ChatMemory.CONVERSATION_ID, chatId))
+                    .call()
+                    .chatResponse();
+            
+            if (chatResponse == null || chatResponse.getResult() == null 
+                    || chatResponse.getResult().getOutput() == null) {
+                log.warn("AI 返回空响应对象，chatId: {}", chatId);
+                return "抱歉，AI 暂时无法响应，请稍后重试 🙏";
+            }
+            
+            String content = chatResponse.getResult().getOutput().getText();
+            
+            if (content == null || content.trim().isEmpty()) {
+                log.warn("AI 返回空内容，chatId: {}", chatId);
+                return "抱歉，AI 暂时无法响应，请稍后重试 🙏";
+            }
+            
+            log.info("content: {}", content);
+            return content;
+        } catch (Exception e) {
+            log.error("AI 调用异常，chatId: {}, error: {}", chatId, e.getMessage(), e);
+            return "抱歉，AI 服务出现异常，请检查 Ollama 服务是否正常运行 🔧";
+        }
     }
 
     //AI恋爱知识库功能
@@ -187,6 +205,15 @@ public class TravelApp {
                 .user(message)
                 .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
                 .stream()
-                .content();
+                .content()
+                .timeout(java.time.Duration.ofSeconds(60))
+                .switchIfEmpty(Flux.just("抱歉，AI 暂时无法响应，请稍后重试 🙏"))
+                .onErrorResume(e -> {
+                    log.error("AI 流式调用异常，chatId: {}, error: {}", chatId, e.getMessage(), e);
+                    if (e instanceof java.util.concurrent.TimeoutException) {
+                        return Flux.just("抱歉，AI 响应超时，请稍后重试 ⏱️");
+                    }
+                    return Flux.just("抱歉，AI 服务出现异常，请检查 Ollama 服务是否正常运行 🔧");
+                });
     }
 }
