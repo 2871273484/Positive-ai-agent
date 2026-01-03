@@ -69,6 +69,44 @@
     
     <!-- 底部输入区域 -->
     <div class="chat-input-area">
+      <!-- 分析类型选择器 -->
+      <div v-if="supportsImageUpload" class="analysis-type-selector">
+        <span class="selector-label">分析类型：</span>
+        <a-select
+          v-model:value="selectedAnalysisType"
+          class="analysis-type-select"
+          @change="handleAnalysisTypeChange"
+        >
+          <a-select-option 
+            v-for="(name, value) in analysisTypes" 
+            :key="value" 
+            :value="value"
+          >
+            {{ name }}
+          </a-select-option>
+        </a-select>
+      </div>
+      
+      <!-- 图片上传按钮 -->
+      <div v-if="supportsImageUpload" class="upload-container">
+        <input 
+          ref="fileInputRef" 
+          type="file" 
+          accept="image/*" 
+          style="display: none"
+          @change="handleFileChange"
+        />
+        <a-button 
+          type="default" 
+          shape="circle"
+          @click="triggerFileInput"
+          :disabled="connectionStatus === 'connecting'"
+        >
+          📷
+        </a-button>
+        <span class="upload-tip">上传图片进行分析</span>
+      </div>
+      
       <div class="input-wrapper">
         <a-textarea
           v-model:value="inputMessage"
@@ -79,7 +117,7 @@
         <a-button 
           type="primary" 
           shape="circle"
-          :disabled="!inputMessage.trim() || connectionStatus === 'connecting'"
+          :disabled="(!inputMessage.trim() && !pendingFile) || connectionStatus === 'connecting'"
           @click="handleSend"
         >
           <SendOutlined />
@@ -94,7 +132,7 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { LeftOutlined, SendOutlined } from '@ant-design/icons-vue'
-import { Modal } from 'ant-design-vue'
+import { Modal, message } from 'ant-design-vue'
 
 const props = defineProps({
   appName: { type: String, default: 'AI助手' },
@@ -103,14 +141,19 @@ const props = defineProps({
   placeholder: { type: String, default: '请输入消息...' },
   quickQuestions: { type: Array, default: () => [] },
   connectionStatus: { type: String, default: 'disconnected' },
-  messages: { type: Array, default: () => [] }
+  messages: { type: Array, default: () => [] },
+  supportsImageUpload: { type: Boolean, default: false },
+  analysisTypes: { type: Object, default: () => ({}) }
 })
 
-const emit = defineEmits(['send', 'newChat'])
+const emit = defineEmits(['send', 'newChat', 'image-upload', 'analysis-type-change'])
 const router = useRouter()
 
 const inputMessage = ref('')
 const messagesRef = ref(null)
+const fileInputRef = ref(null)
+const selectedAnalysisType = ref(Object.keys(props.analysisTypes)[0] || 'scene_description')
+const pendingFile = ref(null)
 
 // 检查是否已登录
 const checkLogin = () => {
@@ -333,13 +376,37 @@ const formatMessage = (content) => {
   // 处理有序列表（数字列表）
   result = result.replace(/^(\d+)\.\s+(.+)$/gm, '<div class="list-item ordered"><span class="list-number">$1.</span><span class="list-content">$2</span></div>')
   
+  // 处理 •关键词：格式（优先处理，因为这是新的标准格式）
+  // 匹配格式：•关键词：内容（支持中文冒号和英文冒号，关键词和内容之间可以有空格）
+  result = result.replace(/^•\s*([^：:\n]+?)\s*[：:]\s*(.+)$/gm, (match, keyword, content) => {
+    // HTML转义函数
+    const escapeHtml = (text) => {
+      if (!text) return ''
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+    }
+    const escapedKeyword = escapeHtml(keyword.trim())
+    const escapedContent = escapeHtml(content.trim())
+    return `<div class="list-item keyword-item"><span class="list-bullet">•</span><span class="keyword-label">${escapedKeyword}</span><span class="keyword-colon">：</span><span class="list-content">${escapedContent}</span></div>`
+  })
+  
   // 处理无序列表（- 或 * 开头）
   result = result.replace(/^[-*]\s+(.+)$/gm, '<div class="list-item unordered"><span class="list-bullet">•</span><span class="list-content">$1</span></div>')
+  
+  // 处理单独的 • 开头的列表（不包含冒号的）
+  result = result.replace(/^•\s*([^：:]+)$/gm, '<div class="list-item unordered"><span class="list-bullet">•</span><span class="list-content">$1</span></div>')
   
   // 处理带checkbox的列表 ✅ 或 ☑️
   result = result.replace(/^(✅|☑️|✔️)\s*(.+)$/gm, '<div class="list-item checkbox checked"><span class="checkbox-icon">$1</span><span class="list-content">$2</span></div>')
   
-  // 处理 **粗体**
+  // 处理 **粗体**（关键词格式：**关键词**：）
+  // 先处理带冒号的粗体关键词格式
+  result = result.replace(/\*\*([^*:]+)\*\*：/g, '<strong class="keyword-label">$1</strong>：')
+  // 再处理其他粗体
   result = result.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   
   // 处理 *斜体*
@@ -392,7 +459,7 @@ const handleEnter = (e) => {
 }
 
 const handleSend = () => {
-  if (!inputMessage.value.trim()) return
+  if (!inputMessage.value.trim() && !pendingFile.value) return
   
   // 检查登录状态
   if (!checkLogin()) {
@@ -408,7 +475,15 @@ const handleSend = () => {
     return
   }
   
-  emit('send', inputMessage.value)
+  if (pendingFile.value) {
+    // 如果有待上传的文件，先上传文件
+    emit('image-upload', pendingFile.value, inputMessage.value)
+    pendingFile.value = null
+  } else {
+    // 否则发送普通消息
+    emit('send', inputMessage.value)
+  }
+  
   inputMessage.value = ''
 }
 
@@ -429,6 +504,47 @@ const sendQuickQuestion = (question) => {
   
   inputMessage.value = question
   handleSend()
+}
+
+const triggerFileInput = () => {
+  if (fileInputRef.value) {
+    fileInputRef.value.click()
+  }
+}
+
+const handleFileChange = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  
+  // 检查文件类型
+  if (!file.type.startsWith('image/')) {
+    message.error('只支持上传图片文件')
+    e.target.value = '' // 清空输入
+    return
+  }
+  
+  // 检查文件大小 (10MB)
+  const maxSize = 10 * 1024 * 1024
+  if (file.size > maxSize) {
+    message.error('图片大小不能超过10MB')
+    e.target.value = '' // 清空输入
+    return
+  }
+  
+  // 保存待上传的文件
+  pendingFile.value = file
+  
+  // 显示提示信息
+  if (inputMessage.value.trim()) {
+    message.success(`已选择图片: ${file.name}，点击发送按钮开始分析`)
+  } else {
+    message.success(`已选择图片: ${file.name}，可以添加描述或直接分析`)
+  }
+}
+
+const handleAnalysisTypeChange = (value) => {
+  selectedAnalysisType.value = value
+  emit('analysis-type-change', value)
 }
 
 const scrollToBottom = async () => {
@@ -534,8 +650,8 @@ onMounted(scrollToBottom)
 }
 
 .quick-tag:hover {
-  color: #1890ff;
-  border-color: #1890ff;
+  color: #02090b;
+  border-color: #ffffff;
 }
 
 .message-item {
@@ -627,6 +743,38 @@ onMounted(scrollToBottom)
   padding: 16px 24px;
   border-top: 1px solid #f0f0f0;
   background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 分析类型选择器样式 */
+.analysis-type-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selector-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.analysis-type-select {
+  flex: 1;
+  max-width: 200px;
+}
+
+/* 图片上传容器样式 */
+.upload-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.upload-tip {
+  font-size: 13px;
+  color: #8c8c8c;
 }
 
 .input-wrapper {
@@ -770,6 +918,18 @@ onMounted(scrollToBottom)
   display: inline;
 }
 
+/* 关键词标签样式（**关键词**：格式） */
+.message-bubble :deep(strong.keyword-label) {
+  color: #02090b;
+  font-weight: 700;
+  display: block;
+  padding: 2px 4px;
+  background: #ffffff;
+  border-radius: 4px;
+  margin: 4px 0;
+  width: fit-content;
+}
+
 /* 斜体样式 */
 .message-bubble :deep(em) {
   font-style: italic;
@@ -853,6 +1013,87 @@ onMounted(scrollToBottom)
 
 .message-bubble :deep(.list-item.checkbox .checkbox-icon) {
   color: #52c41a;
+}
+
+/* 关键词列表项样式（•关键词：格式） */
+.message-bubble :deep(.list-item.keyword-item) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  line-height: 1.8;
+  padding: 4px 0;
+}
+
+.message-bubble :deep(.list-item.keyword-item .list-bullet) {
+  color: #1890ff;
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.message-bubble :deep(.list-item.keyword-item .keyword-label) {
+  color: #1890ff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 2px 6px;
+  background: #f0f7ff;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.message-bubble :deep(.list-item.keyword-item .keyword-colon) {
+  color: #333;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.message-bubble :deep(.list-item.keyword-item .list-content) {
+  color: #333;
+  flex: 1;
+  line-height: 1.8;
+}
+
+/* 列表项目符号加粗标题样式（• 标题：格式） */
+.message-bubble :deep(.bullet-point-title) {
+  color: #333;
+  font-weight: 700;
+  display: inline-block;
+  margin: 4px 0;
+}
+
+.message-bubble :deep(.bullet-point-title)::before {
+  content: "• ";
+  color: #666;
+  font-weight: normal;
+  margin-right: 4px;
+}
+
+/* 关键词标签样式（**关键词**：格式）- 与项目符号同行的版本 */
+.message-bubble :deep(strong.keyword-label-inline) {
+  color: #02090b;
+  font-weight: 700;
+  display: inline-block;
+  padding: 2px 4px;
+  background: #ffffff;
+  border-radius: 4px;
+  margin-right: 4px;
+  vertical-align: baseline;
+}
+
+/* 带有项目符号的关键词标签容器 */
+.message-bubble :deep(.keyword-with-bullet) {
+  display: inline-flex;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.message-bubble :deep(.keyword-with-bullet)::before {
+  content: "• ";
+  color: #666;
+  font-weight: normal;
+  margin-right: 4px;
 }
 
 .message-bubble :deep(.list-content) {

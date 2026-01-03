@@ -180,11 +180,34 @@ export const searchImages = async (query, count = 3) => {
   return response.data
 }
 
+// 图片分析 - 上传图片并获取分析结果
+export const analyzeImageUpload = async (file, prompt, analysisType = 'scene_description') => {
+  const formData = new FormData()
+  formData.append('image', file)
+  formData.append('prompt', prompt)
+  formData.append('analysisType', analysisType)
+  
+  const response = await axios.post(`${API_BASE_URL}/image-analysis/analyze/upload`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    },
+    withCredentials: true
+  })
+  return response.data
+}
+
+// 图片分析聊天
+export const chatWithImageAnalysis = (message, chatId, onMessage, onError, onComplete) => {
+  return connectSSE('/image-analysis/chat/sse', { message, chatId }, onMessage, onError, onComplete)
+}
+
 export default {
   chatWithLoveApp,
   chatWithFoodApp,
   chatWithTravelApp,
   chatWithProgrammingApp,
   chatWithManus,
-  searchImages
+  searchImages,
+  analyzeImageUpload,
+  chatWithImageAnalysis
 }

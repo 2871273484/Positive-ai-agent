@@ -25,22 +25,15 @@
         </template>
       </a-dropdown>
     </div>
-    
+
     <!-- 视频背景 -->
     <div class="video-wrapper">
-      <video 
-        ref="videoRef"
-        class="bg-video" 
-        autoplay 
-        muted 
-        loop
-        playsinline
-      >
+      <video ref="videoRef" class="bg-video" autoplay muted loop playsinline>
         <source src="@/assets/20260102_143536.mp4" type="video/mp4">
       </video>
       <div class="video-overlay"></div>
     </div>
-    
+
     <!-- 主内容区域 -->
     <div class="main-content">
       <!-- 超级智能体在上方 -->
@@ -55,7 +48,7 @@
           <p>专注于解决复杂任务</p>
         </div>
       </div>
-      
+
       <!-- 四个功能卡片在下方 -->
       <div class="apps-grid">
         <!-- 情感顾问 -->
@@ -73,7 +66,7 @@
             </div>
           </div>
         </div>
-        
+
         <!-- 美食专家 -->
         <div class="card-item" @click="navigateTo('/food-assistant')">
           <div class="news-card">
@@ -89,7 +82,7 @@
             </div>
           </div>
         </div>
-        
+
         <!-- 旅行规划 -->
         <div class="card-item" @click="navigateTo('/travel-planner')">
           <div class="news-card">
@@ -105,19 +98,20 @@
             </div>
           </div>
         </div>
-        
-        <!-- 编程助手 -->
-        <div class="card-item" @click="navigateTo('/programming-assistant')">
+
+
+        <!-- 图片分析 -->
+        <div class="card-item" @click="navigateTo('/image-analysis')">
           <div class="news-card">
             <div class="card-image">
-              <div class="icon-wrapper code">
-                <span class="card-emoji">💻</span>
-                <div class="pulse-ring code-ring"></div>
-                <div class="pulse-ring code-ring delay"></div>
+              <div class="icon-wrapper image-analysis">
+                <span class="card-emoji">🖼️</span>
+                <div class="pulse-ring image-analysis-ring"></div>
+                <div class="pulse-ring image-analysis-ring delay"></div>
               </div>
             </div>
             <div class="card-info">
-              <div class="card-tag code-tag">编程助手</div>
+              <div class="card-tag image-analysis-tag">图片分析</div>
             </div>
           </div>
         </div>
@@ -130,20 +124,21 @@
 
       <!-- 社交媒体图标 -->
       <div class="social-links">
-        <a href="https://github.com/2871273484/Positive-ai-agent.git" target="_blank" class="social-icon" title="GitHub">
+        <a href="https://github.com/2871273484/Positive-ai-agent.git" target="_blank" class="social-icon"
+          title="GitHub">
           <i class="fab fa-github"></i>
         </a>
-    
+
       </div>
     </div>
-    
+
     <!-- 页脚 -->
     <div class="footer-bar">
       <span class="footer-logo">⚡ Positive AI</span>
       <div class="footer-slogan">Positive AI 提供多种强大的人工智能功能，满足您的各种需求</div>
       <span class="copyright">© 2025 Positive AI</span>
     </div>
-    
+
     <!-- 个人信息弹窗 -->
     <a-modal v-model:open="showProfile" title="个人信息" @ok="handleUpdateProfile" okText="保存" cancelText="取消">
       <a-form layout="vertical" v-if="userInfo">
@@ -234,7 +229,7 @@ const handleUpdateProfile = async () => {
       return
     }
   }
-  
+
   try {
     const updateData = {
       id: userInfo.value.id,
@@ -245,7 +240,7 @@ const handleUpdateProfile = async () => {
     if (editForm.newPassword) {
       updateData.userPassword = editForm.newPassword
     }
-    
+
     await updateUser(updateData)
     userInfo.value.userName = editForm.userName
     userInfo.value.userAvatar = editForm.userAvatar
@@ -444,21 +439,43 @@ const openLink = (type) => {
   pointer-events: none;
 }
 
-.pulse-ring.delay { animation-delay: 1.25s; }
-.love-ring { border: 2px solid rgba(255, 107, 139, 0.6); }
-.food-ring { border: 2px solid rgba(255, 180, 50, 0.6); }
-.travel-ring { border: 2px solid rgba(0, 200, 255, 0.6); }
-.code-ring { border: 2px solid rgba(100, 150, 255, 0.6); }
-.main-ring { border: 2px solid rgba(150, 100, 255, 0.6); }
+.pulse-ring.delay {
+  animation-delay: 1.25s;
+}
+
+.love-ring {
+  border: 2px solid rgba(255, 107, 139, 0.6);
+}
+
+.food-ring {
+  border: 2px solid rgba(255, 180, 50, 0.6);
+}
+
+.travel-ring {
+  border: 2px solid rgba(0, 200, 255, 0.6);
+}
+
+.code-ring {
+  border: 2px solid rgba(100, 150, 255, 0.6);
+}
+
+.image-analysis-ring {
+  border: 2px solid rgba(76, 195, 255, 0.6);
+}
+
+.main-ring {
+  border: 2px solid rgba(150, 100, 255, 0.6);
+}
 
 @keyframes pulse {
-  0% { 
+  0% {
     transform: scale(1);
-    opacity: 0.8; 
+    opacity: 0.8;
   }
-  100% { 
+
+  100% {
     transform: scale(2);
-    opacity: 0; 
+    opacity: 0;
   }
 }
 
@@ -477,10 +494,25 @@ const openLink = (type) => {
   background: rgba(255, 255, 255, 0.2);
 }
 
-.love-tag { color: #ff6b8a; }
-.food-tag { color: #ffb347; }
-.travel-tag { color: #00d4ff; }
-.code-tag { color: #a78bfa; }
+.love-tag {
+  color: #ff6b8a;
+}
+
+.food-tag {
+  color: #ffb347;
+}
+
+.travel-tag {
+  color: #00d4ff;
+}
+
+.code-tag {
+  color: #a78bfa;
+}
+
+.image-analysis-tag {
+  color: #4cc3ff;
+}
 
 .card-info h4 {
   font-size: 16px;
@@ -559,16 +591,40 @@ const openLink = (type) => {
   pointer-events: none;
 }
 
-.pulse-ring.delay { animation-delay: 1.25s; }
-.love-ring { border: 2px solid rgba(255, 107, 139, 0.6); }
-.food-ring { border: 2px solid rgba(255, 180, 50, 0.6); }
-.travel-ring { border: 2px solid rgba(0, 200, 255, 0.6); }
-.code-ring { border: 2px solid rgba(100, 150, 255, 0.6); }
-.main-ring { border: 2px solid rgba(150, 100, 255, 0.6); }
+.pulse-ring.delay {
+  animation-delay: 1.25s;
+}
+
+.love-ring {
+  border: 2px solid rgba(255, 107, 139, 0.6);
+}
+
+.food-ring {
+  border: 2px solid rgba(255, 180, 50, 0.6);
+}
+
+.travel-ring {
+  border: 2px solid rgba(0, 200, 255, 0.6);
+}
+
+.code-ring {
+  border: 2px solid rgba(100, 150, 255, 0.6);
+}
+
+.main-ring {
+  border: 2px solid rgba(150, 100, 255, 0.6);
+}
 
 @keyframes pulse {
-  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
-  100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(2);
+    opacity: 0;
+  }
 }
 
 .app-card h3 {

@@ -50,6 +50,12 @@ const routes = [
     meta: { title: '编程助手' }
   },
   {
+    path: '/image-analysis',
+    name: 'ImageAnalysis',
+    component: () => import('../views/ImageAnalysis.vue'),
+    meta: { title: '图片分析' }
+  },
+  {
     path: '/super-agent',
     name: 'SuperAgent',
     component: () => import('../views/SuperAgent.vue'),
