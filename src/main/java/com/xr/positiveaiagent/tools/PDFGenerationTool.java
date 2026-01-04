@@ -19,11 +19,23 @@ import java.io.File;
 @Slf4j
 public class PDFGenerationTool {
 
-    @Tool(description = "Generate a PDF document with the provided text content. Use this when user wants to create/save a PDF file. The content parameter must contain the actual text to put in the PDF.")
-    public String generatePDF(
+    /**
+     * 生成PDF文档（仅文本内容）
+     * 触发条件：只要用户输入中包含"PDF"（无论大小写，如pdf、Pdf、PDF），均调用此工具
+     * 适用场景：用户要求创建/保存纯文本PDF文件的所有场景
+     * 参数约束：
+     * - fileName：仅传文件名（无需路径），建议包含.pdf后缀（如report.pdf），无后缀则自动补全
+     * - content：必须传入要写入PDF的真实文本内容（非空、非占位符），空内容会直接返回生成失败
+     * 输出格式：返回格式为[PDF]文件名[/PDF]的标识字符串，代表PDF生成成功
+     */
+    @Tool(description = "Generate a PDF document with pure text content. Trigger this tool whenever the user's input contains 'PDF' (case-insensitive, e.g. pdf, Pdf, PDF). " +
+            "Applicable scenarios: All scenarios where the user requests to create/save a text-based PDF file. " +
+            "Parameter rules: " +
+            "- fileName: Only pass the file name (no path), it is recommended to include the .pdf suffix (e.g. report.pdf), suffix will be auto-completed if missing; " +
+            "- content: Must contain the actual text to write into PDF (non-empty, non-placeholder), empty content will return generation failure directly. " +
+            "Return format: A flag string in [PDF]fileName[/PDF] format if PDF is generated successfully.")    public String generatePDF(
             @ToolParam(description = "PDF file name without path, e.g. report.pdf") String fileName,
             @ToolParam(description = "The actual text content to write into the PDF document") String content) {
-        
         log.info("========== PDF生成工具被调用 ==========");
         log.info("文件名: {}", fileName);
         log.info("内容参数: {}", content);

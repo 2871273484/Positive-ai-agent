@@ -11,9 +11,19 @@ import java.io.IOException;
 
 public class WebScrapingTool {
 
+    /**
+     * 网页内容爬取与渲染
+     * 适用场景：用户需要查看网页的可展示内容（文本为主）时调用，仅返回前端可渲染的内容
+     * 参数约束：需传入完整且有效的网页URL（如https://example.com/page），仅支持HTTP/HTTPS协议
+     * 输出规则：返回格式化后的网页文本内容（过滤广告/无效代码），可直接在前端展示
+     * 禁用场景：不支持爬取需要登录的网页、不支持动态渲染的JS页面、不支持爬取视频/音频类网页
+     */
     @Tool(
             name = "webScraping",
-            description = "Scrape and render a webpage. Returns the webpage content that can be displayed in frontend. Use to show webpage content to user."
+            description = "Scrape and render webpage content (text-focused) for frontend display. Use ONLY when user needs to view readable content of a webpage. " +
+                    "Parameter rules: Pass a complete and valid webpage URL (e.g. https://example.com/page), only HTTP/HTTPS protocols are supported; " +
+                    "Return rule: Return formatted webpage text content (ads/invalid code filtered) that can be directly displayed in frontend. " +
+                    "Forbidden scenarios: Do NOT use for webpages requiring login, JS dynamically rendered pages, or video/audio webpages."
     )
     public String scrapeWebPage(@ToolParam(description = "The URL of the webpage to scrape") String url) {
         try {

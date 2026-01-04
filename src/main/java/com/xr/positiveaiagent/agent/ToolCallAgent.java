@@ -31,12 +31,17 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ToolCallAgent extends ReActAgent {
 
+    // 工具回调提供者
     private ToolCallbackProvider myToolCallbackProvider;
+    // 工具回调提供者
     private ToolCallback[] allTools;
+    // 工具调用结果
     private ChatResponse toolCallChatResponse;
     private String lastThinkingContent = "";
     private List<String> pendingToolNames = new ArrayList<>();
+    // 工具调用管理器
     private final ToolCallingManager toolCallingManager;
+    //禁用内置的工具调用机制，自己维护上下文
     private final ChatOptions chatOptions;
 
     public ToolCallAgent(ToolCallbackProvider myToolCallbackProvider) {
@@ -59,11 +64,12 @@ public class ToolCallAgent extends ReActAgent {
 
     @Override
     public boolean think() {
+        //校验提示词，拼接用户提示词
         if (StrUtil.isNotBlank(getNextStepPrompt())) {
             UserMessage userMessage = new UserMessage(getNextStepPrompt());
             getMessageList().add(userMessage);
         }
-        
+        //调用AI大模型，获取工具调用结果
         List<Message> messageList = getMessageList();
         Prompt prompt = new Prompt(messageList, this.chatOptions);
         try {
@@ -72,29 +78,36 @@ public class ToolCallAgent extends ReActAgent {
                     .toolCallbacks(myToolCallbackProvider)
                     .call()
                     .chatResponse();
+            // 解析工具调用结果，记录响应等下Act
             this.toolCallChatResponse = chatResponse;
-            
+            //助手消息
             AssistantMessage assistantMessage = chatResponse.getResult().getOutput();
+            //获取要调用的工具列表
             List<AssistantMessage.ToolCall> toolCallList = assistantMessage.getToolCalls();
+            //  输出提示信息
             String result = assistantMessage.getText();
-            
-            this.lastThinkingContent = result != null ? result : "";
-            
-            if (StrUtil.isNotBlank(result)) {
-                log.info("AI 思考: {}", result);
-            }
 
-
-                log.info("AI 选择调用 {} 个工具", toolCallList.size());
-                pendingToolNames.clear();
-                for (AssistantMessage.ToolCall toolCall : toolCallList) {
-                    log.info("   - {}: {}", toolCall.name(), toolCall.arguments());
-                    pendingToolNames.add(toolCall.name());
-                }
+            log.info(getName() + "的思考: " + result);
+            log.info(getName() + "选择了 " + toolCallList.size() + " 个工具来使用");
+            String toolCallInfo = toolCallList.stream()
+                    .map(toolCall -> String.format("工具名称：%s，参数：%s",
+                            toolCall.name(),
+                            toolCall.arguments())
+                    )
+                    .collect(Collectors.joining("\n"));
+            log.info(toolCallInfo);
+            if (toolCallList.isEmpty()) {
+                // 只有不调用工具时，才记录助手消息
+                getMessageList().add(assistantMessage);
+                return false;
+            } else {
+                // 需要调用工具时，无需记录助手消息，因为调用工具时会自动记录
                 return true;
+            }
         } catch (Exception e) {
-            log.error("思考过程出错: {}", e.getMessage());
-            getMessageList().add(new AssistantMessage("处理时遇到了错误：" + e.getMessage()));
+            log.error(getName() + "的思考过程遇到了问题: " + e.getMessage());
+            getMessageList().add(
+                    new AssistantMessage("处理时遇到错误: " + e.getMessage()));
             return false;
         }
     }
@@ -104,36 +117,33 @@ public class ToolCallAgent extends ReActAgent {
         if (!toolCallChatResponse.hasToolCalls()) {
             return "没有工具需要调用";
         }
-        
         log.info("========== 开始执行工具调用 ==========");
-        
+        // 执行工具调用
         Prompt prompt = new Prompt(getMessageList(), this.chatOptions);
         ToolExecutionResult toolExecutionResult = toolCallingManager.executeToolCalls(prompt, toolCallChatResponse);
+        log.info("工具执行结果: {}", toolExecutionResult);
+        // 记录消息上下文，conversationHistory 已经包含了助手消息和工具调用返回的结果
         setMessageList(toolExecutionResult.conversationHistory());
-        
+        // 获取工具调用最后一条消息（最新消息）
         Message lastMessage = CollUtil.getLast(toolExecutionResult.conversationHistory());
-        log.info("最后一条消息类型: {}", lastMessage.getClass().getSimpleName());
-        
-        if (!(lastMessage instanceof ToolResponseMessage)) {
-            log.warn("最后一条消息不是 ToolResponseMessage");
-            return "工具执行结果获取失败";
-        }
-        
         ToolResponseMessage toolResponseMessage = (ToolResponseMessage) lastMessage;
         List<ToolResponseMessage.ToolResponse> responses = toolResponseMessage.getResponses();
-        
-        log.info("工具响应数量: {}", responses.size());
-        
+        // 处理工具调用结果
+        String results = responses.stream()
+                .map(response -> "工具 " + response.name() + " 执行完成！结果: " + response.responseData())
+                .collect(Collectors.joining("\n"));
+        log.info(results);
+        // 判断是否调用了 doTerminate
         boolean terminateToolCalled = responses.stream()
                 .anyMatch(response -> response.name().equals("doTerminate"));
         if (terminateToolCalled) {
             setState(AgentState.FINISHED);
         }
-        
+
         StringBuilder sb = new StringBuilder();
         for (ToolResponseMessage.ToolResponse response : responses) {
             String toolName = response.name();
-            
+
             String data = "";
             Object responseData = response.responseData();
             if (responseData != null) {
@@ -143,15 +153,11 @@ public class ToolCallAgent extends ReActAgent {
                     data = responseData.toString();
                 }
             }
-            
+
             if (data.startsWith("\"") && data.endsWith("\"") && data.length() > 2) {
                 data = data.substring(1, data.length() - 1);
                 data = data.replace("\\n", "\n").replace("\\\"", "\"");
             }
-            
-            log.info("工具名称: {}", toolName);
-            log.info("工具返回数据长度: {}", data.length());
-            
             if (toolName.equals("searchImage")) {
                 if (data.contains("[IMAGES]")) {
                     sb.append(data);
@@ -175,12 +181,10 @@ public class ToolCallAgent extends ReActAgent {
                 sb.append(data);
             }
         }
-        
-        log.info("最终返回结果长度: {}", sb.length());
         log.info("========== 工具调用执行完成 ==========");
         return sb.toString();
     }
-    
+
     public String getPendingToolNamesDisplay() {
         if (pendingToolNames.isEmpty()) {
             return "";
@@ -189,17 +193,25 @@ public class ToolCallAgent extends ReActAgent {
                 .map(this::getToolDisplayName)
                 .collect(Collectors.joining("、"));
     }
-    
+
     private String getToolDisplayName(String toolName) {
         switch (toolName) {
-            case "searchImage": return "图片搜索服务";
-            case "searchWeb": return "网页搜索服务";
-            case "webScraping": return "网页抓取服务";
-            case "writeFile": return "文件写入服务";
-            case "generatePDF": return "PDF生成服务";
-            case "downloadResource": return "资源下载服务";
-            case "doTerminate": return "任务终止服务";
-            default: return toolName + "服务";
+            case "searchImage":
+                return "图片搜索服务";
+            case "searchWeb":
+                return "网页搜索服务";
+            case "webScraping":
+                return "网页抓取服务";
+            case "writeFile":
+                return "文件写入服务";
+            case "generatePDF":
+                return "PDF生成服务";
+            case "downloadResource":
+                return "资源下载服务";
+            case "doTerminate":
+                return "任务终止服务";
+            default:
+                return toolName + "服务";
         }
     }
 }

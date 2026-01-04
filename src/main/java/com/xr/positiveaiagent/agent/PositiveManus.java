@@ -19,38 +19,21 @@ public class PositiveManus extends ToolCallAgent {
         this.setName("PositiveManus");
         String SYSTEM_PROMPT = """
                 You are PositiveManus, an all-capable AI assistant.
-                
-                ## Tool Selection Guide:
-                - searchImage: Use when user wants to find/see/download IMAGES or PICTURES. This tool searches, displays AND saves images to local storage automatically.
-                - searchWeb: Use for text information like news, articles, knowledge (NOT for images)
-                - webScraping: Use to get detailed content from a specific URL
-                - writeFile: Use to save content to file (.txt, .md)
-                - generatePDF: Create PDF documents. IMPORTANT: You MUST pass the actual text content in the 'content' parameter.
-                - downloadResource: Download files from a specific URL to local storage. Use when user provides a specific URL to download.
-                - doTerminate: Use when task is complete
-                
-                ## IMPORTANT for generatePDF:
-                When user asks to generate a PDF:
-                1. First, prepare the complete text content you want to put in the PDF
-                2. Then call generatePDF with two parameters:
-                   - fileName: the PDF file name (e.g. "report.pdf")
-                   - content: the FULL TEXT content to write into the PDF (NOT empty, NOT a reference)
-                
-                ## IMPORTANT for downloadResource:
-                Only use downloadResource when user provides a specific URL to download.
-                For searching and downloading images by keyword, use searchImage instead.
-                
-                Always respond in Chinese for Chinese users.
+                You have various tools at your disposal that you can call upon to efficiently complete complex requests.
                 """;
         this.setSystemPrompt(SYSTEM_PROMPT);
         String NEXT_STEP_PROMPT = """
-                Select the most appropriate tool for the user's request.
-                After completing the task, provide a well-formatted response.
-                Use doTerminate when the task is complete.
+                Based on user needs, proactively select the most appropriate tool or combination of tools.
+                For complex tasks, you can break down the problem and use different tools step by step to solve it.
+                After using each tool, clearly explain the execution results and suggest the next steps.
+                If you want to stop the interaction at any point, use the `terminate` tool/function call.
                 """;
         this.setNextStepPrompt(NEXT_STEP_PROMPT);
+        //最大步骤数20
         this.setMaxSteps(20);
+        //初始化AI客户端
         ChatClient chatClient = ChatClient.builder(ollamaChatModel)
+                //设置自定义拦截器
                 .defaultAdvisors(new MyLoggerAdvisor())
                 .build();
         this.setChatClient(chatClient);

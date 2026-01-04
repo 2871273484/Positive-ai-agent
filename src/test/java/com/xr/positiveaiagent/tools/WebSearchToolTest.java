@@ -1,9 +1,11 @@
 package com.xr.positiveaiagent.tools;
 
 
-import org.springframework.beans.factory.annotation.Value;
+import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import static org.junit.jupiter.api.Assertions.*;
+
 
 @SpringBootTest
 @ImportAutoConfiguration(exclude = {
@@ -11,14 +13,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 })
 public class WebSearchToolTest {
 
-    @Value("${search-api.api-key}")
-    private String searchApiKey;
 
-//    @Test
-//    public void testSearchWeb() {
-//        WebSearchTool tool = new WebSearchTool(searchApiKey);
-//        String query = "王者荣耀故氏";
-//        String result = tool.searchWeb(query);
-//        assertNotNull(result);
-//    }
+    @Test
+    public void testSearchWeb() {
+        WebSearchTool tool = new WebSearchTool();
+        String query = "王者荣耀";
+        String result = tool.searchWeb(query);
+        assertNotNull(result);
+    }
 }

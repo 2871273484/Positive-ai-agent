@@ -62,6 +62,7 @@ public abstract class ReActAgent extends BaseAgent {
             
             return result.toString();
         } catch (Exception e) {
+            // 处理异常
             e.printStackTrace();
             return "执行失败: " + e.getMessage();
         }

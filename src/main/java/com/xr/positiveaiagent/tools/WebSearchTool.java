@@ -32,9 +32,19 @@ public class WebSearchTool {
     // 段落缩进（2个空格）
     private static final String PARAGRAPH_INDENT = "  ";
 
+    /**
+     * 全网文本内容搜索（排除知乎）
+     * 适用场景：用户需要获取互联网上的详细文本类资讯/文章时调用，仅用于文本搜索
+     * 参数约束：传入清晰、具体的搜索关键词（如「2025年人工智能行业报告」），不支持模糊/无意义关键词
+     * 输出规则：返回搜索结果中的完整文章内容（排除zhihu.com域名内容），每段首行缩进2个空格，段落间无空行，仅保留纯文本
+     * 禁用场景：绝对禁止用于图片搜索（请改用searchImage工具）、禁止用于视频/音频搜索、禁止搜索违规/敏感内容
+     */
     @Tool(
             name = "searchWeb",
-            description = "Search the internet and get detailed content. Returns complete article content from search results (exclude zhihu.com), each paragraph indented by 2 spaces, no blank lines between paragraphs. DO NOT use this for image search - use searchImage instead."
+            description = "Search the internet for detailed text content (exclude zhihu.com). Use ONLY when user needs to get full article content from search results (text-only). " +
+                    "Parameter rules: Pass clear and specific search keywords (e.g. '2025 artificial intelligence industry report'), fuzzy/meaningless keywords are not supported; " +
+                    "Return rule: Return complete article content from search results (exclude zhihu.com), each paragraph indented by 2 spaces, no blank lines between paragraphs (pure text only); " +
+                    "Forbidden scenarios: NEVER use for image search (use searchImage instead), video/audio search, or searching for illegal/sensitive content."
     )
     public String searchWeb(@ToolParam(description = "Search keywords") String query) {
         try {
