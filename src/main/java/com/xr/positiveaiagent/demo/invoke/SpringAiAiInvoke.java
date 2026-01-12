@@ -1,22 +1,19 @@
 package com.xr.positiveaiagent.demo.invoke;
 
 import jakarta.annotation.Resource;
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.stereotype.Component;
 
-@Component
+//@Component
 public class SpringAiAiInvoke implements CommandLineRunner {
+
     @Resource
-    private ChatModel dashscopeChatModel;
+    private ChatModel chatModel;
 
     @Override
     public void run(String... args) throws Exception {
-        AssistantMessage assitantMessage = dashscopeChatModel.call(new Prompt("你好呀"))
-                .getResult()
-                .getOutput();
-        System.out.println(assitantMessage.getText());
+        System.out.println("Spring AI 调用本地模型: " + chatModel.call(new Prompt("你好")).getResult().getOutput().getText());
     }
-}
+    }
+

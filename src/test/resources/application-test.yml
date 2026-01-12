@@ -1,0 +1,38 @@
+# 测试环境配置
+spring:
+  application:
+    name: Positive-ai-agent
+  # 使用本地 Ollama 模型进行测试
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: qwen2.5:3b
+        options:
+          temperature: 0.7
+          num-ctx: 4096  # 测试环境使用较小的上下文
+      embedding:
+        model: qwen2.5:3b
+
+# 本地模型配置
+qwen:
+  text-model: qwen2.5:3b
+  vision-model: qwen2.5:3b
+  video-model: qwen2.5:3b
+  audio-model: qwen2.5:3b
+  stream-output: false
+  enable-search: false
+
+# 图片搜索 API 配置（测试环境）
+pexels:
+  api-key: ydP7HVilMaGuqPyQ7UqkgIZTpgai6P3XKg7Tz1gH20blVHYHf9JGaiNt
+
+# 服务器配置
+server:
+  port: 0  # 随机端口，避免测试时端口冲突
+
+# 日志配置
+logging:
+  level:
+    com.xr.positiveaiagent: INFO
+    org.springframework.ai: WARN
