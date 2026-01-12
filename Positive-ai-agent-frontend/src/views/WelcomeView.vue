@@ -26,6 +26,7 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -33,6 +34,20 @@ const router = useRouter()
 const goToHome = () => {
   router.push('/home')
 }
+
+const handleVideoError = (e) => {
+  console.error('视频加载失败:', e)
+}
+
+onMounted(() => {
+  // 确保视频播放
+  const video = document.querySelector('.bg-video')
+  if (video) {
+    video.play().catch(err => {
+      console.log('视频自动播放失败:', err)
+    })
+  }
+})
 </script>
 
 <style scoped>

@@ -83,7 +83,7 @@
 
 <script setup>
 /* eslint-disable vue/multi-word-component-names */
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { UserOutlined, LockOutlined } from '@ant-design/icons-vue'
@@ -94,6 +94,7 @@ const router = useRouter()
 const formRef = ref()
 const loading = ref(false)
 const isLogin = ref(true)
+const videoRef = ref(null)
 
 const formState = reactive({
   userAccount: '',
@@ -159,6 +160,16 @@ const handleSubmit = async () => {
     loading.value = false
   }
 }
+
+onMounted(() => {
+  // 确保视频播放
+  const video = document.querySelector('.bg-video')
+  if (video) {
+    video.play().catch(err => {
+      console.log('视频自动播放失败:', err)
+    })
+  }
+})
 </script>
 
 <style scoped>

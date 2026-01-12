@@ -27,7 +27,7 @@
     </div>
     <!-- 视频背景 -->
     <div class="video-wrapper">
-      <video ref="videoRef" class="bg-video" autoplay muted loop playsinline>
+      <video ref="videoRef" class="bg-video" autoplay muted loop playsinline @error="handleVideoError">
         <source src="@/assets/20260102_143536.mp4" type="video/mp4">
       </video>
       <div class="video-overlay"></div>
@@ -160,6 +160,7 @@ import activityMonitor from '@/utils/activityMonitor'
 const router = useRouter()
 const userInfo = ref(null)
 const showProfile = ref(false)
+const videoRef = ref(null)
 const editForm = reactive({
   userName: '',
   userAvatar: '',
@@ -263,6 +264,12 @@ const checkLogin = () => {
 
 onMounted(() => {
   checkLogin()
+  // 确保视频播放
+  if (videoRef.value) {
+    videoRef.value.play().catch(err => {
+      console.log('视频自动播放失败:', err)
+    })
+  }
 })
 </script>
 
