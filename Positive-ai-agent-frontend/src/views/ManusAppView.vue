@@ -2,43 +2,58 @@
   <div class="manus-app">
     <!-- 顶部导航栏 -->
     <app-top-nav 
-      app-name="AI 超级智能体" 
-      :icon="IconRobot" 
+      app-name="AI 超级智能体"
+      emoji="🤖"
       theme="manus" 
     />
     
-    <div class="chat-container">
+    <!-- 左侧固定欢迎卡片 -->
+    <div class="sidebar-welcome">
+      <div class="welcome-card">
+        <div class="welcome-image-grid">
+          <img src="@/assets/70269b16ba00cd7d7235bb9f65447066.jpg" alt="AI助手" />
+          <img src="@/assets/8de99e83a1883b97b94bf7b94e5ba4a4.jpg" alt="AI助手" />
+          <img src="@/assets/a7a44c4bdbbad4e79da99f4a9cc296e7.jpg" alt="AI助手" />
+          <img src="@/assets/0b3aa73d09063cb6fe356a1b0cda038d.jpg" alt="AI助手" />
+        </div>
+      </div>
+    </div>
+    
+    <!-- 中间聊天区域 -->
+    <div class="chat-wrapper">
+      <div class="chat-container">
       <div class="chat-header">
         <div class="chat-title">
-          <icon-bulb class="chat-icon" />
+          <span class="chat-icon">🤖</span>
           <h1>AI 超级智能体</h1>
         </div>
-        <a-button type="outline" @click="clearMessages">
-          <template #icon>
-            <icon-delete />
-          </template>
+        <el-button class="clear-btn" plain @click="clearMessages">
+          <icon-delete style="margin-right: 6px;" />
           清除记录
-        </a-button>
+        </el-button>
       </div>
-        <div class="chat-description">
-          我是你的超级智能体，可以回答问题、提供建议、协助创作和分析信息。
+      
+      <!-- 快捷提示按钮 -->
+      <div class="quick-prompts" v-if="showQuickPrompts">
+        <h2 class="prompts-title">有什么我能帮你的吗？</h2>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('帮我搜索一下故宫图片')">帮我搜索一下故宫图片</button>
+          <button class="prompt-btn" @click="sendMessage('1231*4651')">1231*4651</button>
+          <button class="prompt-btn" @click="sendMessage('下载一个小狗图片')">下载一个小狗图片</button>
+        </div>
+        <div class="prompt-row offset-row">
+          <button class="prompt-btn" @click="sendMessage('搜一下上海适合约会的地方，并搜索一些图片，把这些以PDF给我')">搜一下上海适合约会的地方，并搜索一些图片，把这些以PDF给我</button>
+          <button class="prompt-btn" @click="sendMessage('搜一下南京天气')">搜一下南京天气</button>
+          <button class="prompt-btn" @click="sendMessage('搜索一下JAVA学习路线，PDF给我')">搜索一下JAVA学习路线</button>
+        </div>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('帮我搜索一下小猫图片')">帮我搜索一下小猫图片</button>
+          <button class="prompt-btn" @click="sendMessage('帮我规划一下南京三日游')">帮我规划一下南京三日游</button>
+          <button class="prompt-btn" @click="sendMessage('奔驰S级梅赛德斯')">奔驰S级梅赛德斯</button>
+        </div>
       </div>
       
       <div class="chat-content">
-        <div class="welcome-message">
-          <div class="welcome-message-content">
-            <h2>你好，我是AI超级智能体！</h2>
-            <p>我可以帮助你:</p>
-            <ul>
-              <li>回答各类知识问题，从科学技术到文学艺术</li>
-              <li>协助完成写作任务，生成创意内容</li>
-              <li>分析复杂数据，提供见解和总结</li>
-              <li>解决实际问题，提供解决方案和建议</li>
-            </ul>
-            <p>请告诉我你需要什么帮助，或者直接提出你的问题！</p>
-          </div>
-        </div>
-        
         <chat-message
           v-for="(message, index) in messages"
           :key="index"
@@ -56,22 +71,35 @@
       
       <div class="chat-input">
         <a-input-search
-          placeholder="告诉我你需要什么帮助..."
-          button-text="发送"
-          search-button
-          @search="sendMessage"
-          v-model="inputValue"
+          v-model:value="inputValue"
+          placeholder="有问题尽管问我"
+          enter-button="发送"
+          size="large"
           :loading="isLoading"
           :disabled="isLoading"
+          @search="() => sendMessage(inputValue)"
           @keydown="handleKeydown"
         />
+      </div>
+      </div>
+    </div>
+    
+    <!-- 右侧固定卡片 -->
+    <div class="sidebar-right">
+      <div class="welcome-card">
+        <div class="welcome-image-grid">
+          <img src="@/assets/7efd1cd5065fd92baee203d1d2bc12e4.jpg" alt="AI助手" />
+          <img src="@/assets/ee049ae933a43b843cfe0b2bb5e3a990.jpg" alt="AI助手" />
+          <img src="@/assets/01eb7b9924ef7ae68bd911fb6a71bde9.jpg" alt="AI助手" />
+          <img src="@/assets/4a24a0667ffa7b534b720670bb271fe1.jpg" alt="AI助手" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, watch, nextTick } from 'vue';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
 import { connectToManusChat } from '@/api/api.js';
@@ -93,37 +121,72 @@ export default {
     const isLoading = ref(false);
     const messages = ref([]);
     const currentSteps = ref([]);
+    const showQuickPrompts = ref(true); // 控制快捷按钮显示
     
-    // 获取或创建聊天 ID
     chatId.value = getOrCreateChatId('manus_app_chat_id');
     
-    // 从localStorage加载历史消息
     const loadMessages = () => {
       const savedMessages = localStorage.getItem(`chat_messages_${chatId.value}`);
       if (savedMessages) {
         messages.value = JSON.parse(savedMessages);
+        // 如果有历史消息，隐藏快捷按钮
+        if (messages.value.length > 0) {
+          showQuickPrompts.value = false;
+        }
       }
     };
     
-    // 保存消息到localStorage
     const saveMessages = () => {
       localStorage.setItem(`chat_messages_${chatId.value}`, JSON.stringify(messages.value));
     };
     
-    // 加载消息历史
     loadMessages();
     
     const clearMessages = () => {
       if (window.confirm('你确定要清除所有聊天记录吗？此操作不可恢复。')) {
         messages.value = [];
         localStorage.removeItem(`chat_messages_${chatId.value}`);
+        // 清除记录后显示快捷按钮
+        showQuickPrompts.value = true;
       }
     };
     
-    // 解析步骤函数
+    const scrollToBottom = () => {
+      nextTick(() => {
+        const chatContent = document.querySelector('.chat-content');
+        if (chatContent) {
+          chatContent.scrollTo({
+            top: chatContent.scrollHeight,
+            behavior: 'smooth'
+          });
+        }
+      });
+    };
+
+    watch(() => messages.value.length, () => {
+      scrollToBottom();
+    });
+
+    watch(() => messages.value[messages.value.length - 1]?.content, () => {
+      if (messages.value.length > 0) {
+        scrollToBottom();
+      }
+    });
+    
+    const handleKeydown = (e) => {
+      if (e.key === 'Enter') {
+        if (e.shiftKey) {
+          inputValue.value += '\n';
+          e.preventDefault();
+        } else if (!isLoading.value) {
+          sendMessage(inputValue.value);
+          e.preventDefault();
+        }
+      }
+    };
+    
     const parseSteps = (text) => {
       const stepPattern = /Step \d+: 工具\[\w+\].*?(?=Step \d+:|$)/gs;
-      
       let matches;
       try {
         matches = Array.from(text.matchAll(stepPattern));
@@ -131,64 +194,53 @@ export default {
         console.error('正则匹配错误:', e);
         return [text];
       }
-      
       if (matches.length === 0) {
         if (text.includes('Step') && text.includes('工具[')) {
           return [text];
         }
-        
         if (text.trim()) {
           return [text];
         }
-        
         return [];
       }
-      
       const steps = matches.map(match => match[0].trim());
       return steps;
     };
     
-    // 发送消息给后端
     const sendMessage = (message) => {
-      if (!message.trim() || isLoading.value) return;
+      const messageToSend = (message && message.trim()) ? message : inputValue.value;
+      if (!messageToSend || !messageToSend.trim() || isLoading.value) return;
       
-      // 添加用户消息
+      // 发送消息时隐藏快捷按钮
+      showQuickPrompts.value = false;
+      
+      inputValue.value = '';
+      
       const userMessage = {
-        content: message,
+        content: messageToSend,
         isUser: true,
         timestamp: Date.now()
       };
       messages.value.push(userMessage);
       saveMessages();
       
-      // 清空输入框
-      inputValue.value = '';
       isLoading.value = true;
       
-      // 如果有现存的连接，先关闭
       if (currentEventSource.value) {
         currentEventSource.value.close();
       }
       
-      // 重置步骤数组
       currentSteps.value = [];
       let accumulatedResponse = '';
       
-      // 建立新的 SSE 连接
       const eventSource = connectToManusChat(
-        message,
+        messageToSend,
         (data) => {
-          // 累加新收到的消息片段
           accumulatedResponse += data;
-          
-          // 解析出步骤
           const steps = parseSteps(accumulatedResponse);
           
-          // 更新步骤数组
           if (steps.length > currentSteps.value.length) {
-            // 有新的步骤
             for (let i = currentSteps.value.length; i < steps.length; i++) {
-              // 为每个新步骤创建一个新的响应
               const stepMessage = {
                 content: steps[i],
                 isUser: false,
@@ -198,18 +250,14 @@ export default {
             }
             currentSteps.value = steps;
           } else if (steps.length > 0) {
-            // 最后一个步骤有更新
             const lastStepIndex = messages.value.findIndex(
               msg => !msg.isUser && msg.content.includes(currentSteps.value[currentSteps.value.length - 1].substring(0, 20))
             );
-            
             if (lastStepIndex !== -1) {
               messages.value[lastStepIndex].content = steps[steps.length - 1];
             }
-            
             currentSteps.value = steps;
           }
-          
           saveMessages();
         },
         (error) => {
@@ -218,32 +266,14 @@ export default {
         }
       );
       
-      // 当连接关闭时
       eventSource.addEventListener('done', () => {
         isLoading.value = false;
         eventSource.close();
       });
       
-      // 保存当前连接，以便后续可以关闭
       currentEventSource.value = eventSource;
     };
     
-    // 处理键盘事件
-    const handleKeydown = (e) => {
-      if (e.key === 'Enter') {
-        if (e.shiftKey) {
-          // Shift+Enter: 插入换行符
-          inputValue.value += '\n';
-          e.preventDefault();
-        } else if (!isLoading.value) {
-          // 单独的Enter: 发送消息
-          sendMessage(inputValue.value);
-          e.preventDefault();
-        }
-      }
-    };
-    
-    // 组件卸载前关闭SSE连接
     onBeforeUnmount(() => {
       if (currentEventSource.value) {
         currentEventSource.value.close();
@@ -256,6 +286,7 @@ export default {
       inputValue,
       isLoading,
       messages,
+      showQuickPrompts,
       sendMessage,
       clearMessages,
       handleKeydown,
@@ -271,24 +302,179 @@ export default {
   display: flex;
   flex-direction: column;
   background-color: var(--color-off-white);
+  position: relative;
+  overflow: hidden;
+}
+
+.manus-app::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    radial-gradient(circle at 10% 10%, rgba(150, 100, 255, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 90% 90%, rgba(150, 100, 255, 0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sidebar-welcome {
+  position: fixed;
+  left: 8px;
+  top: 100px;
+  width: 520px;
+  z-index: 10;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.welcome-card {
+  background-color: #e8dff5;
+  border-radius: 18px;
+  padding: 36px 40px;
+  border: 1px solid rgba(150, 100, 255, 0.12);
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.welcome-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(150, 100, 255, 0.2);
+  border-color: rgba(150, 100, 255, 0.25);
+}
+
+.welcome-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(150, 100, 255, 0.2) 30%, 
+    rgba(150, 100, 255, 0.2) 70%, 
+    transparent
+  );
+}
+
+.welcome-content {
+  flex-shrink: 0;
+}
+
+.welcome-card h3 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #404045;
+  margin: 0 0 16px 0;
+}
+
+.welcome-image-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+  overflow: hidden;
+}
+
+.welcome-image-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  opacity: 0.9;
+  transition: all 0.3s ease;
+}
+
+.welcome-image-grid img:hover {
+  opacity: 1;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(150, 100, 255, 0.2);
+}
+
+.sidebar-right {
+  position: fixed;
+  right: 8px;
+  top: 100px;
+  width: 520px;
+  z-index: 10;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.sidebar-right .welcome-card {
+  background-color: #e8dff5;
+  border-radius: 18px;
+  padding: 36px 40px;
+  border: 1px solid rgba(150, 100, 255, 0.12);
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.sidebar-right .welcome-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(150, 100, 255, 0.2);
+  border-color: rgba(150, 100, 255, 0.25);
+}
+
+.sidebar-right .welcome-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(150, 100, 255, 0.2) 30%, 
+    rgba(150, 100, 255, 0.2) 70%, 
+    transparent
+  );
+}
+
+.chat-wrapper {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
 }
 
 .chat-container {
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   max-width: 900px;
-  margin: 0 auto;
   width: 100%;
   padding: 32px;
-  overflow: hidden;
+  height: 100%;
 }
 
 .chat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--color-mid-gray);
   position: relative;
@@ -301,7 +487,52 @@ export default {
   left: 0;
   width: 100px;
   height: 2px;
-  background: linear-gradient(90deg, #0FC6C2, transparent);
+  background: linear-gradient(90deg, rgb(150, 100, 255), transparent);
+}
+
+.quick-prompts {
+  margin-bottom: 20px;
+}
+
+.prompts-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #404045;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.prompt-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.prompt-row.offset-row {
+  padding-left: 60px;
+  padding-right: 60px;
+}
+
+.prompt-btn {
+  background: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.prompt-btn:hover {
+  background: rgba(150, 100, 255, 0.1);
+  border-color: rgba(150, 100, 255, 0.3);
+  color: rgb(150, 100, 255);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(150, 100, 255, 0.15);
 }
 
 .chat-title {
@@ -312,24 +543,9 @@ export default {
 
 .chat-icon {
   font-size: 26px;
-  color: #0FC6C2;
   margin-right: 14px;
   position: relative;
   z-index: 1;
-}
-
-.chat-icon::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  background-color: rgba(15, 198, 194, 0.08);
-  border-radius: 50%;
-  z-index: -1;
-  animation: pulse var(--transition-breathe);
 }
 
 .chat-title h1 {
@@ -338,15 +554,18 @@ export default {
   color: var(--text-primary);
   margin: 0;
   letter-spacing: 0.4px;
+  position: relative;
 }
 
-.chat-description {
-  width: 100%;
-  margin-bottom: 30px;
-  font-size: 15px;
-  color: var(--text-secondary);
-  padding: 0 2px;
-  line-height: 1.6;
+.chat-title h1::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(150, 100, 255, 0.5), transparent);
+  opacity: 0.7;
 }
 
 .chat-content {
@@ -371,195 +590,26 @@ export default {
   border: 3px solid var(--color-off-white);
 }
 
-.welcome-message {
-  background-color: rgba(15, 198, 194, 0.04);
-  border-radius: 18px;
-  padding: 28px 32px;
-  margin-bottom: 30px;
-  animation: fadeScale 0.8s ease-out;
-  border: 1px solid rgba(15, 198, 194, 0.15);
-  box-shadow: var(--shadow-soft);
-  transition: all var(--transition-smooth);
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(10px);
-}
-
-.welcome-message::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg, 
-    transparent, 
-    rgba(15, 198, 194, 0.2) 30%, 
-    rgba(15, 198, 194, 0.2) 70%, 
-    transparent
-  );
-}
-
-.welcome-message::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-image: 
-    radial-gradient(
-      circle at 10% 10%, 
-      rgba(15, 198, 194, 0.04) 0%, 
-      transparent 60%
-    ),
-    radial-gradient(
-      circle at 90% 90%, 
-      rgba(15, 198, 194, 0.06) 0%, 
-      transparent 60%
-    );
-  pointer-events: none;
-}
-
-.welcome-message:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(15, 198, 194, 0.15);
-}
-
-.welcome-message-content h2 {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-top: 0;
-  margin-bottom: 18px;
-  position: relative;
-  display: inline-block;
-}
-
-.welcome-message-content h2::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: 0;
-  width: 40%;
-  height: 2px;
-  background: linear-gradient(90deg, rgba(15, 198, 194, 0.5), transparent);
-}
-
-.welcome-message-content p {
-  font-size: 15px;
-  color: var(--text-secondary);
-  margin-bottom: 14px;
-  line-height: 1.6;
-}
-
-.welcome-message-content ul {
-  padding-left: 20px;
-  margin-bottom: 16px;
-  list-style-type: none;
-}
-
-.welcome-message-content li {
-  font-size: 15px;
-  color: var(--text-secondary);
-  margin-bottom: 10px;
-  position: relative;
-  padding-left: 24px;
-  line-height: 1.5;
-}
-
-.welcome-message-content li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: rgba(15, 198, 194, 0.6);
-  box-shadow: 0 0 0 4px rgba(15, 198, 194, 0.1);
-}
-
 .chat-input {
   margin-top: 24px;
   position: relative;
 }
 
-.chat-input :deep(.arco-btn-primary) {
-  background-color: #0FC6C2;
-  border-color: #0FC6C2;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1.4);
-  border-radius: 8px;
-  padding: 0 20px;
+.chat-header .clear-btn {
+  background-color: rgba(150, 100, 255, 0.1);
+  border-color: rgb(150, 100, 255);
+  color: rgb(150, 100, 255);
+  border-radius: 20px;
+  padding: 8px 20px;
+  transition: all 0.3s ease;
 }
 
-.chat-input :deep(.arco-btn-primary)::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg, 
-    transparent, 
-    rgba(255, 255, 255, 0.2), 
-    transparent
-  );
-  transition: all 0.6s;
-}
-
-.chat-input :deep(.arco-btn-primary):hover {
-  background-color: #0fb0ad;
-  box-shadow: 0 6px 15px rgba(15, 198, 194, 0.3);
+.chat-header .clear-btn:hover {
+  background-color: rgba(150, 100, 255, 0.2);
+  border-color: rgb(150, 100, 255);
+  color: rgb(150, 100, 255);
+  box-shadow: 0 4px 12px rgba(150, 100, 255, 0.3);
   transform: translateY(-2px);
-}
-
-.chat-input :deep(.arco-btn-primary):hover::before {
-  left: 100%;
-}
-
-.chat-input :deep(.arco-btn-primary):active {
-  transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(15, 198, 194, 0.3);
-}
-
-.chat-input :deep(.arco-input-search) {
-  box-shadow: var(--shadow-soft);
-  border-radius: 12px;
-  transition: all var(--transition-smooth);
-  border: 1px solid var(--color-mid-gray);
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(10px);
-}
-
-.chat-input :deep(.arco-input-wrapper) {
-  border-radius: 12px;
-  padding: 6px 8px;
-}
-
-.chat-input :deep(.arco-input-search):focus-within {
-  box-shadow: var(--shadow-medium);
-  border-color: rgba(15, 198, 194, 0.3);
-  background-color: rgba(255, 255, 255, 0.9);
-}
-
-.chat-input :deep(.arco-input-inner-wrapper) {
-  padding: 4px 8px;
-}
-
-.chat-input :deep(.arco-input) {
-  font-size: 15px;
-  padding: 8px 4px;
-  color: var(--text-primary);
-}
-
-.chat-input :deep(.arco-input)::placeholder {
-  color: var(--text-light);
-  font-style: italic;
 }
 
 .typing-indicator {
@@ -578,19 +628,7 @@ export default {
 }
 
 .typing-indicator :deep(.arco-spin-dot) {
-  color: rgba(15, 198, 194, 0.8);
-}
-
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.2);
-  }
-  100% {
-    transform: scale(1);
-  }
+  color: rgba(150, 100, 255, 0.8);
 }
 
 @keyframes fadeScale {

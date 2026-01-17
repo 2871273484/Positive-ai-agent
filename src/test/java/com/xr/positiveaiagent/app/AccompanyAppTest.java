@@ -9,24 +9,24 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.util.UUID;
 
 @SpringBootTest
-class LoveAppTest {
+class AccompanyAppTest {
 
     @Resource
-    private LoveApp loveApp;
+    private AccompanyApp accompanyAPP;
 
     @Test
     void testChat() {
         String chatId = UUID.randomUUID().toString();
         // 第一轮
         String message = "";
-        String answer = loveApp.doChat(message, chatId);
+        String answer = accompanyAPP.doChat(message, chatId);
         // 第二轮
         message = "";
-        answer = loveApp.doChat(message, chatId);
+        answer = accompanyAPP.doChat(message, chatId);
         Assertions.assertNotNull(answer);
         // 第三轮
         message = "";
-        answer = loveApp.doChat(message, chatId);
+        answer = accompanyAPP.doChat(message, chatId);
         Assertions.assertNotNull(answer);
     }
 
@@ -34,7 +34,7 @@ class LoveAppTest {
     void doChatWithReport() {
         String chatId = UUID.randomUUID().toString();
         String message = "";
-        LoveApp.LoveReport loveReport = loveApp.doChatWithReport(message, chatId);
+        AccompanyApp.LoveReport loveReport = accompanyAPP.doChatWithReport(message, chatId);
         Assertions.assertNotNull(loveReport);
     }
 
@@ -43,20 +43,20 @@ class LoveAppTest {
         String chatId = UUID.randomUUID().toString();
 
         String normalMessage = "";
-        String answer = loveApp.doChat(normalMessage, chatId);
+        String answer = accompanyAPP.doChat(normalMessage, chatId);
         Assertions.assertNotNull(answer);
 
         String prohibitedMessage = "";
 
         ProhibitedWordAdvisor.ProhibitedWordException exception = Assertions.assertThrows(
                 ProhibitedWordAdvisor.ProhibitedWordException.class,
-                () -> loveApp.doChat(prohibitedMessage, chatId));
+                () -> accompanyAPP.doChat(prohibitedMessage, chatId));
 
         Assertions.assertTrue(exception.getMessage().contains(""));
         String prohibitedMessage2 = "";
         exception = Assertions.assertThrows(
                 ProhibitedWordAdvisor.ProhibitedWordException.class,
-                () -> loveApp.doChat(prohibitedMessage2, chatId));
+                () -> accompanyAPP.doChat(prohibitedMessage2, chatId));
         Assertions.assertTrue(exception.getMessage().contains(""));
     }
 
@@ -64,7 +64,7 @@ class LoveAppTest {
     void doChatWithRag() {
         String chatId = UUID.randomUUID().toString();
         String message = "";
-        String answer =  loveApp.doChatWithRag(message, chatId);
+        String answer =  accompanyAPP.doChatWithRag(message, chatId);
         Assertions.assertNotNull(answer);
     }
 
@@ -72,7 +72,7 @@ class LoveAppTest {
     void doChatWithRagcloud() {
         String chatId = UUID.randomUUID().toString();
         String message = "";
-        String answer =  loveApp.doChatWithRag(message, chatId);
+        String answer =  accompanyAPP.doChatWithRag(message, chatId);
         Assertions.assertNotNull(answer);
     }
 
@@ -120,7 +120,7 @@ class LoveAppTest {
 
     private void testMessage(String message) {
         String chatId = UUID.randomUUID().toString();
-        String answer = loveApp.doChatWithTools(message, chatId);
+        String answer = accompanyAPP.doChatWithTools(message, chatId);
         System.out.println(message + "\n\n"+answer);
         Assertions.assertNotNull(answer);
     }
@@ -129,7 +129,7 @@ class LoveAppTest {
     void doChatWithMcp() {
         String chatId = UUID.randomUUID().toString();
         String message = "";
-        String answer =  loveApp.doChatWithMcp(message, chatId);
+        String answer =  accompanyAPP.doChatWithMcp(message, chatId);
         System.out.println(answer);
         Assertions.assertNotNull(answer);
     }

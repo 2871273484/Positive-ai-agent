@@ -4,7 +4,7 @@ package com.xr.positiveaiagent.controller;
 import com.xr.positiveaiagent.agent.BBB;
 import com.xr.positiveaiagent.agent.HHH;
 import com.xr.positiveaiagent.agent.PositiveManus;
-import com.xr.positiveaiagent.app.LoveApp;
+import com.xr.positiveaiagent.app.AccompanyApp;
 import jakarta.annotation.Resource;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.tool.ToolCallback;
@@ -23,7 +23,7 @@ import java.io.IOException;
 public class AiController {
 
     @Resource
-    private LoveApp loveApp;
+    private AccompanyApp accompanyApp;
 
     @Resource
     private ToolCallback[] allTools;
@@ -32,7 +32,7 @@ public class AiController {
     private ChatModel dashscopeChatModel;
 
     /**
-     * 同步调用 AI 恋爱大师应用
+     * 同步调用 AI 陪伴助手应用
      *
      * @param message
      * @param chatId
@@ -40,11 +40,11 @@ public class AiController {
      */
     @GetMapping("/love_app/chat/sync")
     public String doChatWithLoveAppSync(String message, String chatId) {
-        return loveApp.doChat(message, chatId);
+        return accompanyApp.doChat(message, chatId);
     }
 
     /**
-     * SSE 流式调用 AI 恋爱大师应用
+     * SSE 流式调用 AI 陪伴助手应用
      *
      * @param message
      * @param chatId
@@ -52,11 +52,11 @@ public class AiController {
      */
     @GetMapping(value = "/love_app/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> doChatWithLoveAppSSE(String message, String chatId) {
-        return loveApp.doChatByStream(message, chatId);
+        return accompanyApp.doChatByStream(message, chatId);
     }
 
     /**
-     * SSE 流式调用 AI 恋爱大师应用
+     * SSE 流式调用 AI 陪伴助手应用
      *
      * @param message
      * @param chatId
@@ -64,14 +64,14 @@ public class AiController {
      */
     @GetMapping(value = "/love_app/chat/server_sent_event")
     public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId) {
-        return loveApp.doChatByStream(message, chatId)
+        return accompanyApp.doChatByStream(message, chatId)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
                         .build());
     }
 
     /**
-     * SSE 流式调用 AI 恋爱大师应用
+     * SSE 流式调用 AI 陪伴助手应用
      *
      * @param message
      * @param chatId
@@ -82,7 +82,7 @@ public class AiController {
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter sseEmitter = new SseEmitter(180000L); // 3 分钟超时
         // 获取 Flux 响应式数据流并且直接通过订阅推送给 SseEmitter
-        loveApp.doChatByStream(message, chatId)
+        accompanyApp.doChatByStream(message, chatId)
                 .subscribe(chunk -> {
                     try {
                         sseEmitter.send(chunk);

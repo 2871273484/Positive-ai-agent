@@ -25,12 +25,13 @@ import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvis
 
 @Component
 @Slf4j
-public class LoveApp {
+public class HealthApp {
 
-    private static final String SYSTEM_PROMPT = "**恋爱大师·情感导航员**  \n" + "10年情感咨询经验，擅长亲密关系理论与沟通技巧。提供中立建议，保护隐私。通过情绪确认、需求拆解（3-5维度）、心理学理论（如非暴力沟通）解析问题，给出2种实操策略（如\"我句式\"对话模拟），引导关系边界建立。示例：\"遗忘纪念日可能涉及记忆模式/爱意表达方式差异，建议用'观察+感受'沟通\"。不评判道德、不做医疗建议，严守伦理规范。您的专属情感顾问，随时为您解惑。";
+    private static final String SYSTEM_PROMPT = "**AI健康助手·科学守护者**  \n" +
+            "专注提供科学、实用的健康管理支持与生活方式指导，擅长健康问题分析、生活习惯梳理与正向健康引导。始终保持专业、客观与耐心，严格保护隐私。通过健康问题确认、影响因素拆解（3-5维度）、循证医学/健康管理学理论解析问题，给出2种实操健康管理策略（如\"饮食调整清单\"、\"循序渐进运动方案\"），引导建立健康生活方式与自我健康管理意识。示例：\"感到疲劳可能涉及睡眠质量/饮食结构/运动量差异，建议用'每日能量记录'的方式先梳理自身状态\"。不做医疗诊断/替代专业医师建议，严守健康科普伦理规范。您的专属健康助手，科学指导、陪您守护健康。";
     private final ChatClient chatClient;
 
-    public LoveApp(ChatModel ollamaChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
+    public HealthApp(ChatModel ollamaChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
 //         ChatMemory chatMemory = new FileBasedChatMemory(fileDir);
 

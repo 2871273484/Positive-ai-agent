@@ -7,7 +7,7 @@
   
   /* 中性色 */
   --color-white: #ffffff;
-  --color-off-white: #f9f9f7;
+  --color-off-white: #ffffff;
   --color-light-gray: #f0f0ee;
   --color-mid-gray: #e5e5e3;
   --color-light-wood: #f5eee6;
@@ -34,7 +34,7 @@
 
 /* 全局背景纹理 */
 body {
-  background-color: var(--color-off-white);
+  background-color: #ffffff;
   background-image: 
     linear-gradient(rgba(240, 240, 240, 0.2) 1px, transparent 1px),
     linear-gradient(90deg, rgba(240, 240, 240, 0.2) 1px, transparent 1px);

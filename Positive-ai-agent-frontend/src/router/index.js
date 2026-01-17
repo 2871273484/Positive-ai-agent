@@ -27,14 +27,19 @@ const routes = [
     component: () => import('../views/ManusAppView.vue')
   },
   {
-    path: '/exam-app',
-    name: 'examApp',
-    component: () => import('../views/ExamAppView.vue')
-  },
-  {
     path: '/health-app',
     name: 'healthApp',
     component: () => import('../views/HealthAppView.vue')
+  },
+  {
+    path: '/law-app',
+    name: 'lawApp',
+    component: () => import('../views/LawAppView.vue')
+  },
+  {
+    path: '/programming-app',
+    name: 'programmingApp',
+    component: () => import('../views/ProgrammingAppView.vue')
   },
   {
     path: '/user-manage',

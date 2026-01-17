@@ -5,7 +5,8 @@
         <icon-left class="back-icon" />
       </button>
       <div class="app-title-box">
-        <component :is="icon" class="app-icon" />
+        <span v-if="emoji" class="app-emoji">{{ emoji }}</span>
+        <component v-else :is="icon" class="app-icon" />
         <span class="app-name">{{ appName }}</span>
       </div>
     </div>
@@ -79,12 +80,16 @@ const props = defineProps({
   },
   icon: {
     type: Object,
-    required: true
+    required: false
+  },
+  emoji: {
+    type: String,
+    required: false
   },
   theme: {
     type: String,
-    default: 'love', // love, manus, exam, health
-    validator: (value) => ['love', 'manus', 'exam', 'health'].includes(value)
+    default: 'love', // love, manus, health, law, programming
+    validator: (value) => ['love', 'manus', 'health', 'law', 'programming'].includes(value)
   }
 });
 
@@ -269,6 +274,11 @@ onMounted(() => {
   font-size: 24px;
 }
 
+.app-emoji {
+  font-size: 24px;
+  line-height: 1;
+}
+
 .app-name {
   font-size: 18px;
   font-weight: 600;
@@ -311,7 +321,7 @@ onMounted(() => {
 }
 
 .theme-love .app-title-box {
-  background: rgba(255, 130, 150, 0.1);
+  background: #fff5f7;
   border-color: rgba(255, 130, 150, 0.3);
 }
 
@@ -326,7 +336,7 @@ onMounted(() => {
 }
 
 .theme-love .user-avatar-box {
-  background: rgba(255, 130, 150, 0.1);
+  background: #fff5f7;
 }
 
 .theme-love .user-avatar-box:hover {
@@ -338,11 +348,12 @@ onMounted(() => {
 }
 
 .theme-love {
+  background: #fff5f7;
   border-bottom-color: rgba(255, 130, 150, 0.2);
   box-shadow: 0 2px 10px rgba(255, 130, 150, 0.1);
 }
 
-/* Manus 主题 - 紫色 */
+/* Manus 主题 - 淡紫色 */
 .theme-manus .back-button {
   border-color: rgba(150, 100, 255, 0.4);
   color: rgb(150, 100, 255);
@@ -385,6 +396,7 @@ onMounted(() => {
 }
 
 .theme-manus {
+  background: #e8dff5;
   border-bottom-color: rgba(150, 100, 255, 0.2);
   box-shadow: 0 2px 10px rgba(150, 100, 255, 0.1);
 }
@@ -436,50 +448,147 @@ onMounted(() => {
   box-shadow: 0 2px 10px rgba(255, 180, 50, 0.1);
 }
 
-/* Health 主题 - 青色 */
+/* Health 主题 - 绿色 */
 .theme-health .back-button {
-  border-color: rgba(15, 198, 194, 0.4);
-  color: rgb(15, 198, 194);
+  border-color: rgba(76, 175, 80, 0.4);
+  color: rgb(76, 175, 80);
 }
 
 .theme-health .back-button::before {
-  background: rgba(15, 198, 194, 0.15);
+  background: rgba(76, 175, 80, 0.15);
 }
 
 .theme-health .back-button:hover {
-  border-color: rgb(15, 198, 194);
-  box-shadow: 0 4px 12px rgba(15, 198, 194, 0.3);
+  border-color: rgb(76, 175, 80);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
 }
 
 .theme-health .app-title-box {
-  background: rgba(15, 198, 194, 0.1);
-  border-color: rgba(15, 198, 194, 0.3);
+  background: #f0f9f4;
+  border-color: rgba(76, 175, 80, 0.3);
 }
 
 .theme-health .app-title-box:hover {
-  background: rgba(15, 198, 194, 0.15);
-  border-color: rgba(15, 198, 194, 0.5);
+  background: rgba(76, 175, 80, 0.15);
+  border-color: rgba(76, 175, 80, 0.5);
 }
 
 .theme-health .app-icon,
 .theme-health .app-name {
-  color: rgb(15, 198, 194);
+  color: rgb(76, 175, 80);
 }
 
 .theme-health .user-avatar-box {
-  background: rgba(15, 198, 194, 0.1);
+  background: #f0f9f4;
 }
 
 .theme-health .user-avatar-box:hover {
-  background: rgba(15, 198, 194, 0.2);
+  background: rgba(76, 175, 80, 0.2);
 }
 
 .theme-health .user-name {
-  color: rgb(15, 198, 194);
+  color: rgb(76, 175, 80);
 }
 
 .theme-health {
-  border-bottom-color: rgba(15, 198, 194, 0.2);
-  box-shadow: 0 2px 10px rgba(15, 198, 194, 0.1);
+  background: #f0f9f4;
+  border-bottom-color: rgba(76, 175, 80, 0.2);
+  box-shadow: 0 2px 10px rgba(76, 175, 80, 0.1);
+}
+
+/* Law 主题 - 蓝色 */
+.theme-law .back-button {
+  border-color: rgba(33, 150, 243, 0.4);
+  color: rgb(33, 150, 243);
+}
+
+.theme-law .back-button::before {
+  background: rgba(33, 150, 243, 0.15);
+}
+
+.theme-law .back-button:hover {
+  border-color: rgb(33, 150, 243);
+  box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+}
+
+.theme-law .app-title-box {
+  background: #e3f2fd;
+  border-color: rgba(33, 150, 243, 0.3);
+}
+
+.theme-law .app-title-box:hover {
+  background: rgba(33, 150, 243, 0.15);
+  border-color: rgba(33, 150, 243, 0.5);
+}
+
+.theme-law .app-icon,
+.theme-law .app-name {
+  color: rgb(33, 150, 243);
+}
+
+.theme-law .user-avatar-box {
+  background: #e3f2fd;
+}
+
+.theme-law .user-avatar-box:hover {
+  background: rgba(33, 150, 243, 0.2);
+}
+
+.theme-law .user-name {
+  color: rgb(33, 150, 243);
+}
+
+.theme-law {
+  background: #e3f2fd;
+  border-bottom-color: rgba(33, 150, 243, 0.2);
+  box-shadow: 0 2px 10px rgba(33, 150, 243, 0.1);
+}
+
+/* Programming 主题 - 紫色 */
+.theme-programming .back-button {
+  border-color: rgba(156, 39, 176, 0.4);
+  color: rgb(156, 39, 176);
+}
+
+.theme-programming .back-button::before {
+  background: rgba(156, 39, 176, 0.15);
+}
+
+.theme-programming .back-button:hover {
+  border-color: rgb(156, 39, 176);
+  box-shadow: 0 4px 12px rgba(156, 39, 176, 0.3);
+}
+
+.theme-programming .app-title-box {
+  background: #f3e5f5;
+  border-color: rgba(156, 39, 176, 0.3);
+}
+
+.theme-programming .app-title-box:hover {
+  background: rgba(156, 39, 176, 0.15);
+  border-color: rgba(156, 39, 176, 0.5);
+}
+
+.theme-programming .app-icon,
+.theme-programming .app-name {
+  color: rgb(156, 39, 176);
+}
+
+.theme-programming .user-avatar-box {
+  background: #f3e5f5;
+}
+
+.theme-programming .user-avatar-box:hover {
+  background: rgba(156, 39, 176, 0.2);
+}
+
+.theme-programming .user-name {
+  color: rgb(156, 39, 176);
+}
+
+.theme-programming {
+  background: #f3e5f5;
+  border-bottom-color: rgba(156, 39, 176, 0.2);
+  box-shadow: 0 2px 10px rgba(156, 39, 176, 0.1);
 }
 </style>

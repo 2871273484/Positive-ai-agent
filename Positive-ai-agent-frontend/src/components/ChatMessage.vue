@@ -32,6 +32,7 @@
             </div>
           </div>
         </div>
+        <div v-else-if="!isUser" v-html="renderedMarkdown" class="markdown-content"></div>
         <template v-else>{{ text }}</template>
       </div>
     </div>
@@ -47,6 +48,7 @@
 import { h } from 'vue';
 import { IconRobot, IconUser, IconFilePdf } from '@arco-design/web-vue/es/icon';
 import { Message } from '@arco-design/web-vue';
+import { marked } from 'marked';
 
 // 创建HTML文件图标组件，使用h函数代替JSX语法
 const IconFileHtml = {
@@ -323,9 +325,154 @@ export default {
       }
       
       return processed;
+    },
+    renderedMarkdown() {
+      // 检测是否包含代码块（```...```格式）
+      const hasCodeBlock = /```[\s\S]*?```/.test(this.text);
+      
+      if (hasCodeBlock) {
+        // 提取并格式化代码块
+        let processedText = this.text.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
+          let formattedCode = code;
+          
+          // 如果是Java或JavaScript代码，自动格式化
+          if (lang && (lang.toLowerCase() === 'java' || lang.toLowerCase() === 'javascript' || lang.toLowerCase() === 'js')) {
+            formattedCode = this.formatJavaCode(code);
+          }
+          
+          return '```' + (lang || '') + '\n' + formattedCode + '\n```';
+        });
+        
+        // 使用marked解析Markdown
+        let html = marked.parse(processedText);
+        
+        // 为代码块添加语言标签和复制按钮
+        html = html.replace(/<pre><code class="language-(\w+)">/g, (match, lang) => {
+          const langName = this.getLanguageName(lang);
+          return `<pre><code class="language-${lang}"><div class="code-header"><span class="code-language-label">${langName}</span><button class="copy-code-btn" onclick="navigator.clipboard.writeText(this.parentElement.parentElement.innerText.replace('${langName}复制', ''))">复制</button></div>`;
+        });
+        
+        // 处理没有指定语言的代码块
+        html = html.replace(/<pre><code(?![\s>]*class="language-)/g, (match) => {
+          return `<pre><code><div class="code-header"><span class="code-language-label">代码</span><button class="copy-code-btn" onclick="navigator.clipboard.writeText(this.parentElement.parentElement.innerText.replace('代码复制', ''))">复制</button></div>`;
+        });
+        
+        return html;
+      } else {
+        // 如果没有代码块，保持普通文本格式，只将换行符转换为<br>
+        return this.text.replace(/\n/g, '<br>');
+      }
     }
   },
   methods: {
+    formatJavaCode(code) {
+      // Java/JavaScript代码自动格式化（只处理空格，保留原有换行）
+      let formatted = code.trim();
+      
+      // 1. 先处理package和import语句
+      formatted = formatted.replace(/package\s+/g, 'package ');
+      formatted = formatted.replace(/import\s+/g, 'import ');
+      
+      // 2. 在关键字后添加空格（如果后面不是空格、换行或括号）
+      const keywords = ['package', 'import', 'public', 'private', 'protected', 'static', 'final', 
+                       'class', 'interface', 'enum', 'extends', 'implements', 'if', 'else', 
+                       'while', 'for', 'do', 'switch', 'case', 'return', 'new', 'throw', 'throws', 
+                       'try', 'catch', 'finally', 'synchronized', 'volatile', 'transient', 
+                       'native', 'strictfp', 'abstract', 'void', 'int', 'long', 'short', 'byte', 
+                       'char', 'float', 'double', 'boolean', 'const', 'let', 'var', 'function'];
+      
+      keywords.forEach(keyword => {
+        // 匹配关键字后面紧跟着字母、数字或下划线的情况
+        const regex = new RegExp(`\\b${keyword}(?=[a-zA-Z0-9_])`, 'g');
+        formatted = formatted.replace(regex, `${keyword} `);
+      });
+      
+      // 3. 处理方法名和括号之间的空格（移除多余空格）
+      // 移除方法调用中的空格：methodName () -> methodName()
+      formatted = formatted.replace(/(\w)\s+\(/g, '$1(');
+      
+      // 4. 在左大括号前添加空格
+      formatted = formatted.replace(/(\S)\{/g, '$1 {');
+      
+      // 5. 在右大括号后添加空格（如果后面不是换行）
+      formatted = formatted.replace(/\}(?!\n|\s)/g, '} ');
+      
+      // 6. 处理运算符周围的空格
+      // 赋值运算符 =
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])=([a-zA-Z0-9_\("])/g, '$1 = $2');
+      // 比较运算符
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])={2}([a-zA-Z0-9_\("])/g, '$1 == $2');
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])!=([a-zA-Z0-9_\("])/g, '$1 != $2');
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])<=([a-zA-Z0-9_\("])/g, '$1 <= $2');
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])>=([a-zA-Z0-9_\("])/g, '$1 >= $2');
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])<([a-zA-Z0-9_\("])/g, '$1 < $2');
+      formatted = formatted.replace(/([a-zA-Z0-9_\)])>([a-zA-Z0-9_\("])/g, '$1 > $2');
+      
+      // 7. 在逗号后添加空格
+      formatted = formatted.replace(/,(?!\s)/g, ', ');
+      
+      // 8. 在分号后添加空格（如果后面不是换行或右大括号）
+      formatted = formatted.replace(/;(?!\s*[\n}])/g, '; ');
+      
+      // 9. 处理点号周围的空格（移除点号前后的空格）
+      formatted = formatted.replace(/\s*\.\s*/g, '.');
+      
+      // 10. 处理注解 @Bean, @EnableWebSecurity 等
+      formatted = formatted.replace(/@(\w+)/g, '@$1');
+      
+      // 11. 修复 "throw s" -> "throws"
+      formatted = formatted.replace(/throw\s+s([A-Z])/g, 'throws $1');
+      
+      // 12. 修复 "for m" -> "form"
+      formatted = formatted.replace(/for\s+m([A-Z])/g, 'form$1');
+      
+      // 13. 只清理同一行内的多余空格（保留换行）
+      formatted = formatted.replace(/[^\S\n]{2,}/g, ' ');
+      
+      return formatted.trim();
+    },
+    getLanguageName(lang) {
+      // 将语言代码转换为显示名称
+      const languageMap = {
+        'java': 'Java',
+        'javascript': 'JavaScript',
+        'js': 'JavaScript',
+        'typescript': 'TypeScript',
+        'ts': 'TypeScript',
+        'python': 'Python',
+        'py': 'Python',
+        'cpp': 'C++',
+        'c': 'C',
+        'csharp': 'C#',
+        'cs': 'C#',
+        'go': 'Go',
+        'rust': 'Rust',
+        'php': 'PHP',
+        'ruby': 'Ruby',
+        'swift': 'Swift',
+        'kotlin': 'Kotlin',
+        'sql': 'SQL',
+        'html': 'HTML',
+        'css': 'CSS',
+        'scss': 'SCSS',
+        'sass': 'Sass',
+        'json': 'JSON',
+        'xml': 'XML',
+        'yaml': 'YAML',
+        'yml': 'YAML',
+        'markdown': 'Markdown',
+        'md': 'Markdown',
+        'bash': 'Bash',
+        'sh': 'Shell',
+        'shell': 'Shell',
+        'powershell': 'PowerShell',
+        'vue': 'Vue',
+        'jsx': 'JSX',
+        'tsx': 'TSX'
+      };
+      
+      return languageMap[lang.toLowerCase()] || lang.toUpperCase();
+    },
     openDocumentLink() {
       if (!this.documentLink) {
         Message.error(`无法找到${this.documentType.toUpperCase()}文件链接`);
@@ -641,5 +788,168 @@ export default {
 
 .image-item img {
   animation: imageLoad 0.4s ease-out;
+}
+
+/* Markdown内容样式 */
+.markdown-content :deep(pre) {
+  background-color: #f6f8fa;
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid #e1e4e8;
+  position: relative;
+}
+
+.markdown-content :deep(code) {
+  font-family: 'SF Mono', Monaco, Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.markdown-content :deep(pre code) {
+  background-color: transparent;
+  padding: 0;
+  border: none;
+  color: #24292e;
+  display: block;
+}
+
+/* 代码语言标签样式 */
+.markdown-content :deep(.code-header) {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  z-index: 1;
+}
+
+.markdown-content :deep(.code-language-label) {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #586069;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid #e1e4e8;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.markdown-content :deep(.copy-code-btn) {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #586069;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid #e1e4e8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.markdown-content :deep(.copy-code-btn:hover) {
+  background-color: #f6f8fa;
+  border-color: #0366d6;
+  color: #0366d6;
+  box-shadow: 0 2px 6px rgba(3, 102, 214, 0.2);
+}
+
+.markdown-content :deep(.copy-code-btn:active) {
+  transform: scale(0.95);
+}
+
+.markdown-content :deep(code:not(pre code)) {
+  background-color: rgba(175, 184, 193, 0.2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #e83e8c;
+  font-size: 90%;
+}
+
+.markdown-content :deep(h1),
+.markdown-content :deep(h2),
+.markdown-content :deep(h3),
+.markdown-content :deep(h4),
+.markdown-content :deep(h5),
+.markdown-content :deep(h6) {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.markdown-content :deep(h1) {
+  font-size: 1.8em;
+  border-bottom: 1px solid #e1e4e8;
+  padding-bottom: 8px;
+}
+
+.markdown-content :deep(h2) {
+  font-size: 1.5em;
+  border-bottom: 1px solid #e1e4e8;
+  padding-bottom: 8px;
+}
+
+.markdown-content :deep(h3) {
+  font-size: 1.25em;
+}
+
+.markdown-content :deep(ul),
+.markdown-content :deep(ol) {
+  padding-left: 24px;
+  margin: 8px 0;
+}
+
+.markdown-content :deep(li) {
+  margin: 4px 0;
+}
+
+.markdown-content :deep(p) {
+  margin: 8px 0;
+}
+
+.markdown-content :deep(blockquote) {
+  border-left: 4px solid #dfe2e5;
+  padding-left: 16px;
+  color: #6a737d;
+  margin: 8px 0;
+}
+
+.markdown-content :deep(a) {
+  color: #0366d6;
+  text-decoration: none;
+}
+
+.markdown-content :deep(a:hover) {
+  text-decoration: underline;
+}
+
+.markdown-content :deep(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.markdown-content :deep(table th),
+.markdown-content :deep(table td) {
+  border: 1px solid #dfe2e5;
+  padding: 8px 12px;
+}
+
+.markdown-content :deep(table th) {
+  background-color: #f6f8fa;
+  font-weight: 600;
+}
+
+.markdown-content :deep(hr) {
+  border: none;
+  border-top: 1px solid #e1e4e8;
+  margin: 16px 0;
 }
 </style> 

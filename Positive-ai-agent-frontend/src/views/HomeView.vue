@@ -48,52 +48,64 @@
         </div>
       </div>
 
-      <!-- 三个功能卡片在下方 -->
+      <!-- AI 陪伴助手和其他三个助手 -->
       <div class="apps-grid">
-        <!-- 情感顾问 -->
         <div class="card-item" @click="goToLoveApp">
           <div class="news-card">
             <div class="card-image">
               <div class="icon-wrapper love">
-                <span class="card-emoji">❤️</span>
+                <span class="card-emoji">🌸</span>
                 <div class="pulse-ring love-ring"></div>
                 <div class="pulse-ring love-ring delay"></div>
               </div>
             </div>
             <div class="card-info">
-              <div class="card-tag love-tag">AI 恋爱大师</div>
+              <div class="card-tag love-tag">AI 陪伴助手</div>
             </div>
           </div>
         </div>
-
-        <!-- 答题助手 -->
-        <div class="card-item" @click="goToExamApp">
-          <div class="news-card">
-            <div class="card-image">
-              <div class="icon-wrapper food">
-                <span class="card-emoji">📚</span>
-                <div class="pulse-ring food-ring"></div>
-                <div class="pulse-ring food-ring delay"></div>
-              </div>
-            </div>
-            <div class="card-info">
-              <div class="card-tag food-tag">智慧答题助手</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 健康助手 -->
+        
         <div class="card-item" @click="goToHealthApp">
           <div class="news-card">
             <div class="card-image">
-              <div class="icon-wrapper travel">
-                <span class="card-emoji">🏥</span>
-                <div class="pulse-ring travel-ring"></div>
-                <div class="pulse-ring travel-ring delay"></div>
+              <div class="icon-wrapper health">
+                <span class="card-emoji">🧬</span>
+                <div class="pulse-ring health-ring"></div>
+                <div class="pulse-ring health-ring delay"></div>
               </div>
             </div>
             <div class="card-info">
-              <div class="card-tag travel-tag">云医通健康助手</div>
+              <div class="card-tag health-tag">AI 健康助手</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card-item" @click="goToLawApp">
+          <div class="news-card">
+            <div class="card-image">
+              <div class="icon-wrapper law">
+                <span class="card-emoji">⚖️</span>
+                <div class="pulse-ring law-ring"></div>
+                <div class="pulse-ring law-ring delay"></div>
+              </div>
+            </div>
+            <div class="card-info">
+              <div class="card-tag law-tag">AI 法律顾问</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card-item" @click="goToProgrammingApp">
+          <div class="news-card">
+            <div class="card-image">
+              <div class="icon-wrapper programming">
+                <span class="card-emoji">💻</span>
+                <div class="pulse-ring programming-ring"></div>
+                <div class="pulse-ring programming-ring delay"></div>
+              </div>
+            </div>
+            <div class="card-info">
+              <div class="card-tag programming-tag">AI 编程助手</div>
             </div>
           </div>
         </div>
@@ -180,12 +192,16 @@ const goToManusApp = () => {
   router.push('/manus-app')
 }
 
-const goToExamApp = () => {
-  router.push('/exam-app')
-}
-
 const goToHealthApp = () => {
   router.push('/health-app')
+}
+
+const goToLawApp = () => {
+  router.push('/law-app')
+}
+
+const goToProgrammingApp = () => {
+  router.push('/programming-app')
 }
 
 const handleStartUse = () => {
@@ -360,7 +376,7 @@ onMounted(() => {
 
 .apps-grid {
   display: grid;
-  grid-template-columns: repeat(3, 200px);
+  grid-template-columns: repeat(4, 200px);
   gap: 15px;
   justify-content: center;
   align-items: center;
@@ -445,6 +461,18 @@ onMounted(() => {
   border: 2px solid rgba(0, 200, 255, 0.6);
 }
 
+.health-ring {
+  border: 2px solid rgba(76, 175, 80, 0.6);
+}
+
+.law-ring {
+  border: 2px solid rgba(33, 150, 243, 0.6);
+}
+
+.programming-ring {
+  border: 2px solid rgba(156, 39, 176, 0.6);
+}
+
 .main-ring {
   border: 2px solid rgba(150, 100, 255, 0.6);
 }
@@ -473,21 +501,33 @@ onMounted(() => {
   padding: 4px 12px;
   border-radius: 6px;
   margin-bottom: 4px;
-  background: rgba(255, 255, 255, 0.2);
+  background: transparent;
   color: #fff;
   font-weight: 500;
 }
 
 .love-tag {
-  background: rgba(255, 107, 139, 0.3);
+  background: transparent;
 }
 
 .food-tag {
-  background: rgba(255, 180, 50, 0.3);
+  background: transparent;
 }
 
 .travel-tag {
-  background: rgba(0, 200, 255, 0.3);
+  background: transparent;
+}
+
+.health-tag {
+  background: transparent;
+}
+
+.law-tag {
+  background: transparent;
+}
+
+.programming-tag {
+  background: transparent;
 }
 
 /* 超级智能体样式 */

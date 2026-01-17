@@ -2,69 +2,132 @@
   <div class="love-app">
     <!-- 顶部导航栏 -->
     <app-top-nav 
-      app-name="AI 恋爱大师" 
-      :icon="IconHeart" 
+      app-name="AI 陪伴助手"
+      emoji="🌸"
       theme="love" 
     />
     
-    <div class="chat-container">
+    <!-- 左侧固定欢迎卡片 -->
+    <div class="sidebar-welcome">
+      <div class="welcome-card">
+        <div class="welcome-content">
+          <h3>你好，我是AI陪伴助手！</h3>
+          <p style="margin-bottom: 20px; margin-top: 12px; color: #777780; font-size: 15px;">我可以帮助你:</p>
+          <ul style="list-style: none; padding-left: 0; margin: 0;">
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🧘‍♀️</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">疏导情绪压力，倾听你的烦恼与心事</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🔍</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">梳理内心困惑，提供客观中立的视角</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">💬</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">分享沟通小技巧，帮你更好地表达自我</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">✨</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">陪伴你放松心情，找到生活里的小确幸</span>
+            </li>
+          </ul>
+          <p style="margin-top: 20px; color: #777780; font-size: 15px; line-height: 1.6;">不管是想倾诉烦恼，还是想聊聊日常，都可以告诉我哦！</p>
+        </div>
+        <div class="welcome-image">
+          <img src="@/assets/img.png" alt="AI助手" />
+        </div>
+      </div>
+    </div>
+    
+    <!-- 右侧聊天区域（居中） -->
+    <div class="chat-wrapper">
+      <div class="chat-container">
       <div class="chat-header">
         <div class="chat-title">
-          <icon-heart class="chat-icon" />
-          <h1>AI 恋爱大师</h1>
+          <span class="chat-icon">🌸</span>
+          <h1>AI 陪伴助手</h1>
         </div>
-        <a-button type="outline" @click="clearMessages">
-          <template #icon>
-            <icon-delete />
-          </template>
+        <el-button class="clear-btn" plain @click="clearMessages">
+          <icon-delete style="margin-right: 6px;" />
           清除记录
-        </a-button>
+        </el-button>
       </div>
-        <div class="chat-description">
-          我是你的恋爱大师，可以为你提供情感、约会和关系方面的建议与支持。
+      
+      <!-- 快捷提示按钮 -->
+      <div class="quick-prompts" v-if="showQuickPrompts">
+        <h2 class="prompts-title">有什么我能帮你的吗？</h2>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('今天有点丧，能陪我聊聊吗？')">今天有点丧，能陪我聊聊吗？</button>
+          <button class="prompt-btn" @click="sendMessage('最近压力好大，怎么缓解？')">最近压力好大，怎么缓解？</button>
+          <button class="prompt-btn" @click="sendMessage('感觉很迷茫，能给我点建议吗？')">感觉很迷茫，能给我点建议吗？</button>
+        </div>
+        <div class="prompt-row offset-row">
+          <button class="prompt-btn" @click="sendMessage('和朋友吵架了，我该怎么办？')">和朋友吵架了，我该怎么办？</button>
+          <button class="prompt-btn" @click="sendMessage('帮我规划一个放松的周末吧')">帮我规划一个放松的周末吧</button>
+          <button class="prompt-btn" @click="sendMessage('我想记录一下今天的心情')">我想记录一下今天的心情</button>
+        </div>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('给我讲个冷笑话吧')">给我讲个冷笑话吧</button>
+          <button class="prompt-btn" @click="sendMessage('我们来玩个文字游戏！')">我们来玩个文字游戏！</button>
+          <button class="prompt-btn" @click="sendMessage('帮我想一句个性签名')">帮我想一句个性签名</button>
+        </div>
       </div>
       
       <div class="chat-content">
-        <div class="welcome-message">
-          <div class="welcome-message-content">
-            <h2>你好，我是AI恋爱大师！</h2>
-            <p>我可以帮助你:</p>
-            <ul>
-              <li>提供情感关系咨询，解答感情困惑</li>
-              <li>给出约会建议，提高约会成功率</li>
-              <li>分析关系问题，改善沟通技巧</li>
-              <li>设计浪漫惊喜，增添感情乐趣</li>
-            </ul>
-            <p>请告诉我你的情感困扰，或直接提出你的问题！</p>
-          </div>
-        </div>
-        
         <chat-message
           v-for="(message, index) in messages"
           :key="index"
           :text="message.content"
           :is-user="message.isUser"
-          :sender-name="message.isUser ? '我' : '恋爱大师'"
+          :sender-name="message.isUser ? '我' : '陪伴助手'"
           :timestamp="message.timestamp"
         />
         
         <div v-if="isLoading" class="typing-indicator">
           <a-spin dot />
-          <span>恋爱大师正在回复...</span>
+          <span>陪伴助手正在回复...</span>
         </div>
       </div>
       
       <div class="chat-input">
         <a-input-search
-          placeholder="告诉我你的情感疑问..."
-          button-text="发送"
-          search-button
-          @search="sendMessage"
-          v-model="inputValue"
+          v-model:value="inputValue"
+          placeholder="有问题尽管问我"
+          enter-button="发送"
+          size="large"
           :loading="isLoading"
           :disabled="isLoading"
+          @search="() => sendMessage(inputValue)"
           @keydown="handleKeydown"
         />
+      </div>
+      </div>
+    </div>
+    
+    <!-- 右侧固定卡片 -->
+    <div class="sidebar-right">
+      <div class="welcome-card">
+        <div class="welcome-content">
+          <h3>🌸 此刻放松角</h3>
+          <ul style="list-style: none; padding-left: 0; margin: 0; margin-top: 20px;">
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🌿</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">听一首舒缓的轻音乐</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">☕</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">泡一杯温热的饮品</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">📖</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">翻开一本喜欢的书</span>
+            </li>
+          </ul>
+          <p style="margin-top: 20px; color: #777780; font-size: 15px; line-height: 1.6;">我们一起，把节奏慢下来</p>
+        </div>
+        <div class="welcome-image">
+          <img src="@/assets/c61ff97acd10c0ad8c6608740abcad50.jpg" alt="AI助手" />
+        </div>
       </div>
     </div>
   </div>
@@ -92,6 +155,7 @@ export default {
     const inputValue = ref('');
     const isLoading = ref(false);
     const messages = ref([]);
+    const showQuickPrompts = ref(true);
     
     // 获取或创建聊天 ID
     chatId.value = getOrCreateChatId('love_app_chat_id');
@@ -101,6 +165,9 @@ export default {
       const savedMessages = localStorage.getItem(`chat_messages_${chatId.value}`);
       if (savedMessages) {
         messages.value = JSON.parse(savedMessages);
+        if (messages.value.length > 0) {
+          showQuickPrompts.value = false;
+        }
       }
     };
     
@@ -116,6 +183,7 @@ export default {
       if (window.confirm('你确定要清除所有聊天记录吗？此操作不可恢复。')) {
         messages.value = [];
         localStorage.removeItem(`chat_messages_${chatId.value}`);
+        showQuickPrompts.value = true;
       }
     };
     
@@ -161,19 +229,26 @@ export default {
     
     // 发送消息给后端
     const sendMessage = (message) => {
-      if (!message.trim() || isLoading.value) return;
+      // 先保存消息内容
+      const messageToSend = message || inputValue.value;
+      
+      if (!messageToSend.trim() || isLoading.value) return;
+      
+      // 隐藏快捷按钮
+      showQuickPrompts.value = false;
+      
+      // 立即清空输入框
+      inputValue.value = '';
       
       // 添加用户消息
       const userMessage = {
-        content: message,
+        content: messageToSend,
         isUser: true,
         timestamp: Date.now()
       };
       messages.value.push(userMessage);
       saveMessages();
       
-      // 清空输入框
-      inputValue.value = '';
       isLoading.value = true;
       
       // 如果有现存的连接，先关闭
@@ -186,7 +261,7 @@ export default {
       
       // 建立新的 SSE 连接
       const eventSource = connectToLoveAppSse(
-        message,
+        messageToSend,
         chatId.value,
         (data) => {
           // 累加新收到的消息片段
@@ -244,7 +319,8 @@ export default {
       sendMessage,
       clearMessages,
       handleKeydown,
-      IconHeart
+      IconHeart,
+      showQuickPrompts
     };
   }
 };
@@ -275,24 +351,153 @@ export default {
   z-index: 0;
 }
 
+.sidebar-welcome {
+  position: fixed;
+  left: 8px;
+  top: 100px;
+  width: 520px;
+  z-index: 10;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.welcome-card {
+  background-color: #fff5f7;
+  border-radius: 18px;
+  padding: 36px 40px;
+  border: 1px solid rgba(255, 130, 150, 0.12);
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.welcome-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(255, 130, 150, 0.2);
+  border-color: rgba(255, 130, 150, 0.25);
+}
+
+.welcome-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(255, 130, 150, 0.2) 30%, 
+    rgba(255, 130, 150, 0.2) 70%, 
+    transparent
+  );
+}
+
+.welcome-content {
+  flex-shrink: 0;
+}
+
+.welcome-card h3 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #404045;
+  margin: 0 0 16px 0;
+}
+
+.welcome-image {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 24px;
+  overflow: hidden;
+}
+
+.welcome-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  opacity: 0.9;
+}
+
+.sidebar-right {
+  position: fixed;
+  right: 8px;
+  top: 100px;
+  width: 520px;
+  z-index: 10;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.sidebar-right .welcome-card {
+  background-color: #fff5f7;
+  border-radius: 18px;
+  padding: 36px 40px;
+  border: 1px solid rgba(255, 130, 150, 0.12);
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.sidebar-right .welcome-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(255, 130, 150, 0.2);
+  border-color: rgba(255, 130, 150, 0.25);
+}
+
+.sidebar-right .welcome-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(255, 130, 150, 0.2) 30%, 
+    rgba(255, 130, 150, 0.2) 70%, 
+    transparent
+  );
+}
+
+.chat-wrapper {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+}
+
 .chat-container {
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   max-width: 900px;
-  margin: 0 auto;
   width: 100%;
   padding: 32px;
-  position: relative;
-  z-index: 1;
-  overflow: hidden;
+  height: 100%;
 }
 
 .chat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--color-mid-gray);
   position: relative;
@@ -308,6 +513,51 @@ export default {
   background: linear-gradient(90deg, rgb(255, 130, 150), transparent);
 }
 
+.quick-prompts {
+  margin-bottom: 20px;
+}
+
+.prompts-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #404045;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.prompt-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.prompt-row.offset-row {
+  padding-left: 60px;
+  padding-right: 60px;
+}
+
+.prompt-btn {
+  background: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.prompt-btn:hover {
+  background: #fff5f7;
+  border-color: rgba(255, 130, 150, 0.3);
+  color: #ff8296;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 130, 150, 0.15);
+}
+
 .chat-title {
   display: flex;
   align-items: center;
@@ -316,39 +566,9 @@ export default {
 
 .chat-icon {
   font-size: 26px;
-  color: rgb(255, 130, 150);
   margin-right: 14px;
   position: relative;
   z-index: 1;
-}
-
-/* 动态图标效果 */
-.chat-icon::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  background-color: rgba(255, 130, 150, 0.08);
-  border-radius: 50%;
-  z-index: -1;
-  animation: pulse var(--transition-breathe);
-}
-
-/* 粒子效果 */
-.chat-icon::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.8), transparent 70%);
-  filter: blur(2px);
-  opacity: 0;
-  animation: sparkle 3s ease-in-out infinite;
 }
 
 .chat-title h1 {
@@ -520,108 +740,24 @@ export default {
   position: relative;
 }
 
-/* 呼吸感按钮 */
-.chat-input :deep(.arco-btn-primary) {
-  background-color: rgba(255, 130, 150, 0.9);
-  border-color: rgba(255, 130, 150, 0.9);
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1.4);
-  border-radius: 8px;
-  padding: 0 20px;
-  backdrop-filter: blur(5px);
+.chat-header .clear-btn {
+  background-color: #fff5f7;
+  border-color: rgb(255, 130, 150);
+  color: rgb(255, 130, 150);
+  border-radius: 20px;
+  padding: 8px 20px;
+  transition: all 0.3s ease;
 }
 
-.chat-input :deep(.arco-btn-primary)::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg, 
-    transparent, 
-    rgba(255, 255, 255, 0.2), 
-    transparent
-  );
-  transition: all 0.6s;
-}
-
-.chat-input :deep(.arco-btn-primary):hover {
-  background-color: rgba(255, 110, 130, 0.95);
-  box-shadow: 0 6px 15px rgba(255, 130, 150, 0.3);
+.chat-header .clear-btn:hover {
+  background-color: rgba(255, 130, 150, 0.2);
+  border-color: rgb(255, 130, 150);
+  color: rgb(255, 130, 150);
+  box-shadow: 0 4px 12px rgba(255, 130, 150, 0.3);
   transform: translateY(-2px);
-}
-
-.chat-input :deep(.arco-btn-primary):hover::before {
-  left: 100%;
-}
-
-.chat-input :deep(.arco-btn-primary):active {
-  transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(255, 130, 150, 0.3);
-}
-
-.chat-input :deep(.arco-input-search) {
-  box-shadow: var(--shadow-soft);
-  border-radius: 12px;
-  transition: all var(--transition-smooth);
-  border: 1px solid var(--color-mid-gray);
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(10px);
-}
-
-.chat-input :deep(.arco-input-wrapper) {
-  border-radius: 12px;
-  padding: 6px 8px;
-}
-
-.chat-input :deep(.arco-input-search):focus-within {
-  box-shadow: var(--shadow-medium);
-  border-color: rgba(255, 130, 150, 0.3);
-  background-color: rgba(255, 255, 255, 0.9);
-}
-
-.chat-input :deep(.arco-input-inner-wrapper) {
-  padding: 4px 8px;
-}
-
-.chat-input :deep(.arco-input) {
-  font-size: 15px;
-  padding: 8px 4px;
-  color: var(--text-primary);
-}
-
-.chat-input :deep(.arco-input)::placeholder {
-  color: var(--text-light);
-  font-style: italic;
 }
 
 /* 清除记录按钮样式 */
-.chat-header :deep(.arco-btn-outline) {
-  border-color: rgba(255, 130, 150, 0.3);
-  color: rgba(255, 130, 150, 0.9);
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(5px);
-  transition: all var(--transition-smooth);
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 2px 6px rgba(255, 130, 150, 0.1);
-}
-
-.chat-header :deep(.arco-btn-outline):hover {
-  border-color: rgba(255, 130, 150, 0.5);
-  color: rgba(255, 130, 150, 1);
-  background-color: rgba(255, 255, 255, 0.9);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 130, 150, 0.15);
-}
-
-.chat-header :deep(.arco-btn-outline):active {
-  transform: translateY(0);
-}
-
 .typing-indicator {
   display: flex;
   align-items: center;

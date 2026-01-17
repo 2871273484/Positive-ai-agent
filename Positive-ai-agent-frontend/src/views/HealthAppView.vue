@@ -1,44 +1,89 @@
 <template>
-  <div class="health-app">
-    <!-- 顶部导航栏 -->
+  <div class="love-app">
     <app-top-nav 
-      app-name="云医通健康助手" 
-      :icon="IconHeartFill" 
+      app-name="AI 健康助手"
+      emoji="🧬"
       theme="health" 
     />
     
-    <div class="chat-container">
+    <div class="sidebar-welcome">
+      <div class="welcome-card">
+        <div class="welcome-content">
+          <h3>👩‍⚕️ 你好，我是你的 AI 健康顾问</h3>
+          <ul style="list-style: none; padding-left: 0; margin: 0; margin-top: 20px;">
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🧘‍♀️</span>
+              <div>
+                <strong style="color: #404045; font-size: 15px;">【情绪舒缓】</strong>
+                <span style="color: #777780; font-size: 14px; line-height: 1.6; display: block; margin-top: 4px;">提供科学的压力管理方案，帮你疏导情绪，保持身心平衡。</span>
+              </div>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🧠</span>
+              <div>
+                <strong style="color: #404045; font-size: 15px;">【健康答疑】</strong>
+                <span style="color: #777780; font-size: 14px; line-height: 1.6; display: block; margin-top: 4px;">基于循证医学视角，客观分析你的健康困惑，给出理性建议。</span>
+              </div>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">💡</span>
+              <div>
+                <strong style="color: #404045; font-size: 15px;">【健康科普】</strong>
+                <span style="color: #777780; font-size: 14px; line-height: 1.6; display: block; margin-top: 4px;">分享易懂的健康知识与沟通技巧，助你更好地管理自身与家人健康。</span>
+              </div>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">✨</span>
+              <div>
+                <strong style="color: #404045; font-size: 15px;">【习惯养成】</strong>
+                <span style="color: #777780; font-size: 14px; line-height: 1.6; display: block; margin-top: 4px;">陪伴你建立可持续的健康生活方式，在日常中积累身心活力。</span>
+              </div>
+            </li>
+          </ul>
+          <p style="margin-top: 20px; color: #777780; font-size: 14px; line-height: 1.6;">如果你有任何健康相关的疑问、情绪上的困扰，或是需要制定个人健康计划，都可以随时与我交流。</p>
+        </div>
+        <div class="welcome-image">
+          <img src="@/assets/84f1bfd544146d22f888c70a4fa7d5f1.jpg" alt="AI助手" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="chat-wrapper">
+      <div class="chat-container">
       <div class="chat-header">
         <div class="chat-title">
-          <icon-heart-fill class="chat-icon" />
-          <h1>云医通健康助手</h1>
+          <span class="chat-icon">🧬</span>
+          <h1>AI 健康助手</h1>
         </div>
-        <a-button type="outline" @click="clearMessages">
-          <template #icon>
-            <icon-delete />
-          </template>
+        <el-button class="clear-btn" plain @click="clearMessages">
+          <icon-delete style="margin-right: 6px;" />
           清除记录
-        </a-button>
+        </el-button>
       </div>
-      <div class="chat-description">
-        我是您的健康顾问，可以提供健康知识、生活方式建议和基础医疗信息咨询。
+      
+      <div class="quick-prompts" v-if="showQuickPrompts">
+        <h2 class="prompts-title">有什么我能帮你的吗？</h2>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('今天有点累，健康助手能聊聊吗？')">今天有点累，健康助手能聊聊吗？</button>
+          <button class="prompt-btn" @click="sendMessage('最近压力好大，怎么缓解？')">最近压力好大，怎么缓解？</button>
+        </div>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('眼睛不舒服，怎么办')">眼睛不舒服，怎么办</button>
+          <button class="prompt-btn" @click="sendMessage('感觉很迷茫，能给我点建议吗？')">感觉很迷茫，能给我点建议吗？</button>
+          <button class="prompt-btn" @click="sendMessage('睡眠质量差，如何改善？')">睡眠质量差，如何改善？</button>
+        </div>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('帮我规划一个放松的周末吧')">帮我规划一个放松的周末吧</button>
+          <button class="prompt-btn" @click="sendMessage('推荐一些减压小技巧吧')">推荐一些减压小技巧吧</button>
+          <button class="prompt-btn" @click="sendMessage('我想记录一下今天的心情')">我想记录一下今天的心情</button>
+        </div>
+        <div class="prompt-row">
+          <button class="prompt-btn" @click="sendMessage('我们来玩个健康小问答！')">我们来玩个健康小问答！</button>
+          <button class="prompt-btn" @click="sendMessage('帮我想一句积极语录')">帮我想一句积极语录</button>
+        </div>
       </div>
       
       <div class="chat-content">
-        <div class="welcome-message">
-          <div class="welcome-message-content">
-            <h2>您好，我是云医通健康助手！</h2>
-            <p>我可以帮助您：</p>
-            <ul>
-              <li>解答常见健康问题和医疗知识</li>
-              <li>提供健康生活方式和饮食建议</li>
-              <li>分享疾病预防和健康管理知识</li>
-              <li>推荐适合您的健康习惯和运动方式</li>
-            </ul>
-            <p class="disclaimer">请注意：我提供的信息仅供参考，不能替代专业医生的诊断和建议。如有严重健康问题，请及时就医。</p>
-          </div>
-        </div>
-        
         <chat-message
           v-for="(message, index) in messages"
           :key="index"
@@ -56,34 +101,60 @@
       
       <div class="chat-input">
         <a-input-search
-          placeholder="请输入您的健康问题..."
-          button-text="发送"
-          search-button
-          @search="sendMessage"
-          v-model="inputValue"
+          v-model:value="inputValue"
+          placeholder="有问题尽管问我"
+          enter-button="发送"
+          size="large"
           :loading="isLoading"
           :disabled="isLoading"
+          @search="() => sendMessage(inputValue)"
           @keydown="handleKeydown"
         />
+      </div>
+      </div>
+    </div>
+    
+    <div class="sidebar-right">
+      <div class="welcome-card">
+        <div class="welcome-content">
+          <h3>✨ 此刻疗愈角</h3>
+          <ul style="list-style: none; padding-left: 0; margin: 0; margin-top: 20px;">
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🍎</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">吃一颗清甜的水果，补充满满维 C</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🎧</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">听一首治愈的轻音乐，让思绪慢下来</span>
+            </li>
+            <li style="margin-bottom: 16px; display: flex; align-items: flex-start;">
+              <span style="margin-right: 14px; font-size: 22px;">🛋️</span>
+              <span style="color: #404045; font-size: 15px; line-height: 1.6;">靠在舒服的地方，发 5 分钟的呆</span>
+            </li>
+          </ul>
+        </div>
+        <div class="welcome-image">
+          <img src="@/assets/46449ff58bcad59536ab8231e6cf4167.jpg" alt="AI助手" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, watch, nextTick } from 'vue';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
 import { connectToHealthChat } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
-import { IconHeartFill, IconDelete } from '@arco-design/web-vue/es/icon';
+import { IconHeart, IconDelete } from '@arco-design/web-vue/es/icon';
 
 export default {
   name: 'HealthAppView',
   components: {
     ChatMessage,
     AppTopNav,
-    IconHeartFill,
+    IconHeart,
     IconDelete
   },
   setup() {
@@ -92,143 +163,115 @@ export default {
     const inputValue = ref('');
     const isLoading = ref(false);
     const messages = ref([]);
-    const currentSteps = ref([]);
+    const showQuickPrompts = ref(true);
     
-    // 获取或创建聊天 ID
     chatId.value = getOrCreateChatId('health_app_chat_id');
     
-    // 从localStorage加载历史消息
     const loadMessages = () => {
       const savedMessages = localStorage.getItem(`chat_messages_${chatId.value}`);
       if (savedMessages) {
         messages.value = JSON.parse(savedMessages);
+        if (messages.value.length > 0) {
+          showQuickPrompts.value = false;
+        }
       }
     };
     
-    // 保存消息到localStorage
     const saveMessages = () => {
       localStorage.setItem(`chat_messages_${chatId.value}`, JSON.stringify(messages.value));
     };
     
-    // 加载消息历史
     loadMessages();
     
     const clearMessages = () => {
-      if (window.confirm('您确定要清除所有聊天记录吗？此操作不可恢复。')) {
+      if (window.confirm('你确定要清除所有聊天记录吗？此操作不可恢复。')) {
         messages.value = [];
         localStorage.removeItem(`chat_messages_${chatId.value}`);
+        showQuickPrompts.value = true;
       }
     };
     
-    // 解析步骤函数
-    const parseSteps = (text) => {
-      // 使用正则表达式匹配 "Step X:" 格式
-      const stepPattern = /Step \d+: 工具\[\w+\].*?(?=Step \d+:|$)/gs;
-      
-      // 尝试找到所有步骤
-      let matches;
-      try {
-        matches = Array.from(text.matchAll(stepPattern));
-      } catch (e) {
-        console.error('正则匹配错误:', e);
-        return [text];
-      }
-      
-      // 如果没有匹配到步骤，检查是否包含部分步骤格式
-      if (matches.length === 0) {
-        if (text.includes('Step') && text.includes('工具[')) {
-          // 可能是不完整的步骤，返回原文本
-          return [text];
+    const scrollToBottom = () => {
+      nextTick(() => {
+        const chatContent = document.querySelector('.chat-content');
+        if (chatContent) {
+          chatContent.scrollTo({
+            top: chatContent.scrollHeight,
+            behavior: 'smooth'
+          });
         }
-        
-        // 检查非步骤格式的其他类型消息
-        if (text.trim()) {
-          return [text];
-        }
-        
-        return [];
-      }
-      
-      // 创建步骤数组并确保每个步骤都是完整的
-      const steps = matches.map(match => match[0].trim());
-      return steps;
+      });
     };
+
+    watch(() => messages.value.length, () => {
+      scrollToBottom();
+    });
+
+    watch(() => messages.value[messages.value.length - 1]?.content, () => {
+      if (messages.value.length > 0) {
+        scrollToBottom();
+      }
+    });
     
-    // 处理键盘事件
     const handleKeydown = (e) => {
       if (e.key === 'Enter') {
         if (e.shiftKey) {
-          // Shift+Enter: 插入换行符
           inputValue.value += '\n';
           e.preventDefault();
         } else if (!isLoading.value) {
-          // 单独的Enter: 发送消息
           sendMessage(inputValue.value);
           e.preventDefault();
         }
       }
     };
     
-    // 发送消息给后端
     const sendMessage = (message) => {
-      if (!message.trim() || isLoading.value) return;
+      // 先保存消息内容（优先使用传入的message，否则使用inputValue）
+      const messageToSend = (message && message.trim()) ? message : inputValue.value;
       
-      // 添加用户消息
+      if (!messageToSend || !messageToSend.trim() || isLoading.value) return;
+      
+      // 隐藏快捷按钮
+      showQuickPrompts.value = false;
+      
+      // 立即清空输入框（同步操作）
+      inputValue.value = '';
+      
       const userMessage = {
-        content: message,
+        content: messageToSend,
         isUser: true,
         timestamp: Date.now()
       };
       messages.value.push(userMessage);
       saveMessages();
       
-      // 清空输入框
-      inputValue.value = '';
       isLoading.value = true;
       
-      // 如果有现存的连接，先关闭
       if (currentEventSource.value) {
         currentEventSource.value.close();
       }
       
-      // 重置步骤数组
-      currentSteps.value = [];
       let accumulatedResponse = '';
       
-      // 建立新的 SSE 连接
       const eventSource = connectToHealthChat(
-        message,
+        messageToSend,
+        chatId.value,
         (data) => {
-          // 累加新收到的消息片段
           accumulatedResponse += data;
           
-          // 解析出步骤
-          const steps = parseSteps(accumulatedResponse);
+          const aiMessageIndex = messages.value.findIndex(
+            msg => !msg.isUser && msg.timestamp > userMessage.timestamp
+          );
           
-          // 更新步骤数组
-          if (steps.length > currentSteps.value.length) {
-            // 有新的步骤
-            for (let i = currentSteps.value.length; i < steps.length; i++) {
-              // 为每个新步骤创建一个新的响应
-              const stepMessage = {
-                content: steps[i],
-                isUser: false,
-                timestamp: Date.now() + i
-              };
-              messages.value.push(stepMessage);
-            }
-            currentSteps.value = steps;
-          } else if (steps.length > 0) {
-            // 最后一个步骤有更新
-            const lastStepIndex = messages.value.findIndex(
-              msg => !msg.isUser && msg.content.includes(currentSteps.value[currentSteps.value.length - 1].substring(0, 20))
-            );
-            
-            if (lastStepIndex !== -1) {
-              messages.value[lastStepIndex].content = steps[steps.length - 1];
-            }
-            
-            currentSteps.value = steps;
+          if (aiMessageIndex !== -1) {
+            messages.value[aiMessageIndex].content = accumulatedResponse;
+          } else {
+            const aiMessage = {
+              content: accumulatedResponse,
+              isUser: false,
+              timestamp: Date.now()
+            };
+            messages.value.push(aiMessage);
           }
           
           saveMessages();
@@ -239,17 +282,14 @@ export default {
         }
       );
       
-      // 当连接关闭时
       eventSource.addEventListener('done', () => {
         isLoading.value = false;
         eventSource.close();
       });
       
-      // 保存当前连接，以便后续可以关闭
       currentEventSource.value = eventSource;
     };
     
-    // 组件卸载前关闭SSE连接
     onBeforeUnmount(() => {
       if (currentEventSource.value) {
         currentEventSource.value.close();
@@ -265,36 +305,184 @@ export default {
       sendMessage,
       clearMessages,
       handleKeydown,
-      IconHeartFill
+      IconHeart,
+      showQuickPrompts
     };
   }
 };
 </script>
 
 <style scoped>
-.health-app {
+.love-app {
   height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--color-off-white);
+  position: relative;
+  overflow: hidden;
+}
+
+.love-app::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    radial-gradient(circle at 10% 10%, rgba(76, 175, 80, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 90% 90%, rgba(129, 199, 132, 0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sidebar-welcome {
+  position: fixed;
+  left: 8px;
+  top: 100px;
+  width: 520px;
+  z-index: 10;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.welcome-card {
+  background-color: #f0f9f4;
+  border-radius: 18px;
+  padding: 36px 40px;
+  border: 1px solid rgba(76, 175, 80, 0.12);
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.welcome-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(76, 175, 80, 0.2);
+  border-color: rgba(76, 175, 80, 0.25);
+}
+
+.welcome-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(76, 175, 80, 0.2) 30%, 
+    rgba(76, 175, 80, 0.2) 70%, 
+    transparent
+  );
+}
+
+.welcome-content {
+  flex-shrink: 0;
+}
+
+.welcome-card h3 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #404045;
+  margin: 0 0 16px 0;
+}
+
+.welcome-image {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 24px;
+  overflow: hidden;
+}
+
+.welcome-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  opacity: 0.9;
+}
+
+.sidebar-right {
+  position: fixed;
+  right: 8px;
+  top: 100px;
+  width: 520px;
+  z-index: 10;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.sidebar-right .welcome-card {
+  background-color: #f0f9f4;
+  border-radius: 18px;
+  padding: 36px 40px;
+  border: 1px solid rgba(76, 175, 80, 0.12);
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.sidebar-right .welcome-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(76, 175, 80, 0.2);
+  border-color: rgba(76, 175, 80, 0.25);
+}
+
+.sidebar-right .welcome-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(76, 175, 80, 0.2) 30%, 
+    rgba(76, 175, 80, 0.2) 70%, 
+    transparent
+  );
+}
+
+.chat-wrapper {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
 }
 
 .chat-container {
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   max-width: 900px;
-  margin: 0 auto;
   width: 100%;
   padding: 32px;
-  overflow: hidden;
+  height: 100%;
 }
 
 .chat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--color-mid-gray);
   position: relative;
@@ -307,7 +495,52 @@ export default {
   left: 0;
   width: 100px;
   height: 2px;
-  background: linear-gradient(90deg, #4CAF50, transparent);
+  background: linear-gradient(90deg, rgb(76, 175, 80), transparent);
+}
+
+.quick-prompts {
+  margin-bottom: 20px;
+}
+
+.prompts-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #404045;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.prompt-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.prompt-row.offset-row {
+  padding-left: 60px;
+  padding-right: 60px;
+}
+
+.prompt-btn {
+  background: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.prompt-btn:hover {
+  background: #f0f9f4;
+  border-color: rgba(76, 175, 80, 0.3);
+  color: #4caf50;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.15);
 }
 
 .chat-title {
@@ -318,24 +551,9 @@ export default {
 
 .chat-icon {
   font-size: 26px;
-  color: #4CAF50;
   margin-right: 14px;
   position: relative;
   z-index: 1;
-}
-
-.chat-icon::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  background-color: rgba(76, 175, 80, 0.08);
-  border-radius: 50%;
-  z-index: -1;
-  animation: pulse var(--transition-breathe);
 }
 
 .chat-title h1 {
@@ -344,15 +562,18 @@ export default {
   color: var(--text-primary);
   margin: 0;
   letter-spacing: 0.4px;
+  position: relative;
 }
 
-.chat-description {
-  width: 100%;
-  margin-bottom: 30px;
-  font-size: 15px;
-  color: var(--text-secondary);
-  padding: 0 2px;
-  line-height: 1.6;
+.chat-title h1::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(76, 175, 80, 0.5), transparent);
+  opacity: 0.7;
 }
 
 .chat-content {
@@ -377,206 +598,26 @@ export default {
   border: 3px solid var(--color-off-white);
 }
 
-.welcome-message {
-  background-color: rgba(76, 175, 80, 0.04);
-  border-radius: 18px;
-  padding: 28px 32px;
-  margin-bottom: 30px;
-  animation: fadeScale 0.8s ease-out;
-  border: 1px solid rgba(76, 175, 80, 0.15);
-  box-shadow: var(--shadow-soft);
-  transition: all var(--transition-smooth);
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(10px);
-}
-
-.welcome-message::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg, 
-    transparent, 
-    rgba(76, 175, 80, 0.2) 30%, 
-    rgba(76, 175, 80, 0.2) 70%, 
-    transparent
-  );
-}
-
-.welcome-message::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-image: 
-    radial-gradient(
-      circle at 10% 10%, 
-      rgba(76, 175, 80, 0.04) 0%, 
-      transparent 60%
-    ),
-    radial-gradient(
-      circle at 90% 90%, 
-      rgba(76, 175, 80, 0.06) 0%, 
-      transparent 60%
-    );
-  pointer-events: none;
-}
-
-.welcome-message:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(76, 175, 80, 0.15);
-}
-
-.welcome-message-content h2 {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-top: 0;
-  margin-bottom: 18px;
-  position: relative;
-  display: inline-block;
-}
-
-.welcome-message-content h2::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: 0;
-  width: 40%;
-  height: 2px;
-  background: linear-gradient(90deg, rgba(76, 175, 80, 0.5), transparent);
-}
-
-.welcome-message-content p {
-  font-size: 15px;
-  color: var(--text-secondary);
-  margin-bottom: 14px;
-  line-height: 1.6;
-}
-
-.welcome-message-content .disclaimer {
-  font-size: 14px;
-  color: #f57c00;
-  font-style: italic;
-  margin-top: 18px;
-  padding: 10px;
-  border-left: 3px solid #f57c00;
-  background-color: rgba(245, 124, 0, 0.05);
-  border-radius: 0 8px 8px 0;
-}
-
-.welcome-message-content ul {
-  padding-left: 20px;
-  margin-bottom: 16px;
-  list-style-type: none;
-}
-
-.welcome-message-content li {
-  font-size: 15px;
-  color: var(--text-secondary);
-  margin-bottom: 10px;
-  position: relative;
-  padding-left: 24px;
-  line-height: 1.5;
-}
-
-.welcome-message-content li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: rgba(76, 175, 80, 0.6);
-  box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.1);
-}
-
 .chat-input {
   margin-top: 24px;
   position: relative;
 }
 
-.chat-input :deep(.arco-btn-primary) {
-  background-color: #4CAF50;
-  border-color: #4CAF50;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1.4);
-  border-radius: 8px;
-  padding: 0 20px;
+.chat-header .clear-btn {
+  background-color: #f0f9f4;
+  border-color: rgb(76, 175, 80);
+  color: rgb(76, 175, 80);
+  border-radius: 20px;
+  padding: 8px 20px;
+  transition: all 0.3s ease;
 }
 
-.chat-input :deep(.arco-btn-primary)::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg, 
-    transparent, 
-    rgba(255, 255, 255, 0.2), 
-    transparent
-  );
-  transition: all 0.6s;
-}
-
-.chat-input :deep(.arco-btn-primary):hover {
-  background-color: #43A047;
-  box-shadow: 0 6px 15px rgba(76, 175, 80, 0.3);
+.chat-header .clear-btn:hover {
+  background-color: rgba(76, 175, 80, 0.2);
+  border-color: rgb(76, 175, 80);
+  color: rgb(76, 175, 80);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
   transform: translateY(-2px);
-}
-
-.chat-input :deep(.arco-btn-primary):hover::before {
-  left: 100%;
-}
-
-.chat-input :deep(.arco-btn-primary):active {
-  transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
-}
-
-.chat-input :deep(.arco-input-search) {
-  box-shadow: var(--shadow-soft);
-  border-radius: 12px;
-  transition: all var(--transition-smooth);
-  border: 1px solid var(--color-mid-gray);
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(10px);
-}
-
-.chat-input :deep(.arco-input-wrapper) {
-  border-radius: 12px;
-  padding: 6px 8px;
-}
-
-.chat-input :deep(.arco-input-search):focus-within {
-  box-shadow: var(--shadow-medium);
-  border-color: rgba(76, 175, 80, 0.3);
-  background-color: rgba(255, 255, 255, 0.9);
-}
-
-.chat-input :deep(.arco-input-inner-wrapper) {
-  padding: 4px 8px;
-}
-
-.chat-input :deep(.arco-input) {
-  font-size: 15px;
-  padding: 8px 4px;
-  color: var(--text-primary);
-}
-
-.chat-input :deep(.arco-input)::placeholder {
-  color: var(--text-light);
-  font-style: italic;
 }
 
 .typing-indicator {
@@ -598,18 +639,6 @@ export default {
   color: rgba(76, 175, 80, 0.8);
 }
 
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.2);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 @keyframes fadeScale {
   0% {
     opacity: 0;
@@ -620,4 +649,4 @@ export default {
     transform: scale(1);
   }
 }
-</style> 
+</style>

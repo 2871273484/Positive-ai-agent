@@ -13,9 +13,9 @@ export const apiClient = axios.create({
   },
 });
 
-// AI恋爱大师应用的SSE连接
+// AI陪伴助手应用的SSE连接
 export const connectToLoveAppSse = (message, chatId, onMessage, onError) => {
-  const url = `${API_BASE_URL}/ai/love_app/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
+  const url = `${API_BASE_URL}/accompany/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
   const eventSource = new EventSource(url);
   
   eventSource.onmessage = (event) => {
@@ -55,9 +55,9 @@ export const connectToManusChat = (message, onMessage, onError) => {
   return eventSource;
 };
 
-// 智慧答题助手应用的SSE连接
-export const connectToQuizChat = (message, onMessage, onError) => {
-  const url = `${API_BASE_URL}/ai/quiz/chat?message=${encodeURIComponent(message)}`;
+// AI健康助手应用的SSE连接
+export const connectToHealthChat = (message, chatId, onMessage, onError) => {
+  const url = `${API_BASE_URL}/health/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
   const eventSource = new EventSource(url);
   
   eventSource.onmessage = (event) => {
@@ -76,9 +76,30 @@ export const connectToQuizChat = (message, onMessage, onError) => {
   return eventSource;
 };
 
-// 云医通健康助手应用的SSE连接
-export const connectToHealthChat = (message, onMessage, onError) => {
-  const url = `${API_BASE_URL}/ai/health/chat?message=${encodeURIComponent(message)}`;
+// AI法律顾问应用的SSE连接
+export const connectToLawChat = (message, chatId, onMessage, onError) => {
+  const url = `${API_BASE_URL}/law/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
+  const eventSource = new EventSource(url);
+  
+  eventSource.onmessage = (event) => {
+    if (onMessage && event.data) {
+      onMessage(event.data);
+    }
+  };
+  
+  eventSource.onerror = (error) => {
+    if (onError) {
+      onError(error);
+    }
+    eventSource.close();
+  };
+  
+  return eventSource;
+};
+
+// AI编程助手应用的SSE连接
+export const connectToProgrammingChat = (message, chatId, onMessage, onError) => {
+  const url = `${API_BASE_URL}/programming/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
   const eventSource = new EventSource(url);
   
   eventSource.onmessage = (event) => {
