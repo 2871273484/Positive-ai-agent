@@ -11,7 +11,16 @@
       </div>
     </div>
     
-    <div class="user-info" v-if="userInfo">
+    <div class="right-section">
+      <!-- 主题切换按钮 -->
+      <div class="theme-toggle" @click="toggleTheme" :title="isDarkMode ? '切换到白天模式' : '切换到夜间模式'">
+        <transition name="theme-icon" mode="out-in">
+          <icon-sun-fill v-if="!isDarkMode" key="sun" class="theme-icon sun" />
+          <icon-moon-fill v-else key="moon" class="theme-icon moon" />
+        </transition>
+      </div>
+      
+      <div class="user-info" v-if="userInfo">
       <a-dropdown>
         <div class="user-avatar-box">
           <a-avatar :src="userInfo.userAvatar" size="small">
@@ -34,6 +43,7 @@
           </a-menu>
         </template>
       </a-dropdown>
+    </div>
     </div>
     
     <!-- 个人信息弹窗 -->
@@ -68,7 +78,7 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { IconUser, IconUserGroup, IconExport, IconLeft } from '@arco-design/web-vue/es/icon';
+import { IconUser, IconUserGroup, IconExport, IconLeft, IconSunFill, IconMoonFill } from '@arco-design/web-vue/es/icon';
 import { userLogout, updateUser } from '@/api/user';
 import { Message } from '@arco-design/web-vue';
 import activityMonitor from '@/utils/activityMonitor';
@@ -93,15 +103,38 @@ const props = defineProps({
   }
 });
 
+const emit = defineEmits(['theme-change']);
+
 const router = useRouter();
 const userInfo = ref(null);
 const showProfile = ref(false);
+const isDarkMode = ref(true); // 默认夜间模式
 const editForm = reactive({
   userName: '',
   userAvatar: '',
   newPassword: '',
   confirmPassword: ''
 });
+
+// 切换主题
+const toggleTheme = () => {
+  isDarkMode.value = !isDarkMode.value;
+  localStorage.setItem('theme', isDarkMode.value ? 'dark' : 'light');
+  emit('theme-change', isDarkMode.value);
+};
+
+// 加载主题设置
+const loadTheme = () => {
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) {
+    isDarkMode.value = savedTheme === 'dark';
+  } else {
+    // 默认根据系统时间判断
+    const hour = new Date().getHours();
+    isDarkMode.value = hour < 6 || hour >= 18;
+  }
+  emit('theme-change', isDarkMode.value);
+};
 
 // 加载用户信息
 const checkLogin = () => {
@@ -187,6 +220,7 @@ watch(showProfile, (val) => {
 
 onMounted(() => {
   checkLogin();
+  loadTheme();
 });
 </script>
 
@@ -288,6 +322,64 @@ onMounted(() => {
 .user-info {
   display: flex;
   align-items: center;
+}
+
+.right-section {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+/* 主题切换按钮 */
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.6);
+  transform: scale(1.1) rotate(15deg);
+}
+
+.theme-icon {
+  font-size: 20px;
+  transition: all 0.3s ease;
+}
+
+.theme-icon.sun {
+  color: #ffd700;
+  filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.6));
+}
+
+.theme-icon.moon {
+  color: #87ceeb;
+  filter: drop-shadow(0 0 6px rgba(135, 206, 235, 0.6));
+}
+
+/* 主题图标切换动画 */
+.theme-icon-enter-active,
+.theme-icon-leave-active {
+  transition: all 0.3s ease;
+}
+
+.theme-icon-enter-from {
+  opacity: 0;
+  transform: rotate(-180deg) scale(0);
+}
+
+.theme-icon-leave-to {
+  opacity: 0;
+  transform: rotate(180deg) scale(0);
 }
 
 .user-avatar-box {

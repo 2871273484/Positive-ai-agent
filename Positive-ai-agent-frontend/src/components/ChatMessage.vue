@@ -31,7 +31,16 @@
           </div>
         </div>
         <div v-else-if="!isUser" v-html="renderedMarkdown" class="markdown-content"></div>
-        <template v-else>{{ text }}</template>
+        <template v-else>
+          <div v-if="!isEditing">{{ text }}</div>
+          <div v-else class="edit-mode">
+            <a-textarea v-model:value="editedText" :auto-size="{ minRows: 2, maxRows: 6 }" />
+            <div class="edit-actions">
+              <a-button size="small" @click="cancelEdit">取消</a-button>
+              <a-button type="primary" size="small" @click="saveEdit">发送</a-button>
+            </div>
+          </div>
+        </template>
         
         <!-- AI消息的操作按钮 -->
         <div v-if="!isUser && showActions" class="message-actions">
@@ -57,6 +66,19 @@
             <icon-delete />
           </button>
         </div>
+        
+        <!-- 用户消息的操作按钮 -->
+        <div v-if="isUser" class="message-actions user-actions">
+          <button class="action-btn" @click="deleteMessage" title="删除">
+            <icon-delete />
+          </button>
+          <button class="action-btn" @click="startEdit" title="编辑">
+            <icon-edit />
+          </button>
+          <button class="action-btn" @click="copyMessage" title="复制">
+            <icon-copy />
+          </button>
+        </div>
       </div>
     </div>
     <div class="message-avatar" v-if="isUser">
@@ -70,7 +92,7 @@
 
 <script>
 import { h, ref } from 'vue';
-import { IconRobot, IconUser, IconFilePdf, IconCopy, IconRefresh, IconSound, IconThumbUp, IconThumbDown, IconShareAlt, IconDelete } from '@arco-design/web-vue/es/icon';
+import { IconRobot, IconUser, IconFilePdf, IconCopy, IconRefresh, IconSound, IconThumbUp, IconThumbDown, IconShareAlt, IconDelete, IconEdit } from '@arco-design/web-vue/es/icon';
 import { Message } from '@arco-design/web-vue';
 import { marked } from 'marked';
 
@@ -114,7 +136,8 @@ export default {
     IconThumbUp,
     IconThumbDown,
     IconShareAlt,
-    IconDelete
+    IconDelete,
+    IconEdit
   },
   props: {
     text: {
@@ -150,22 +173,26 @@ export default {
       default: 0
     }
   },
-  emits: ['regenerate', 'delete'],
+  emits: ['regenerate', 'delete', 'edit'],
   setup(props, { emit }) {
     const isLiked = ref(false);
     const isDisliked = ref(false);
     const isReading = ref(false);
+    const isEditing = ref(false);
+    const editedText = ref('');
     
     return {
       isLiked,
       isDisliked,
-      isReading
+      isReading,
+      isEditing,
+      editedText
     };
   },
   computed: {
     formattedTime() {
       const date = new Date(this.timestamp);
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     },
     isStepMessage() {
       return !this.isUser && this.text && this.text.trim().match(/^Step \d+: 工具\[[\w]+\]/);
@@ -586,12 +613,6 @@ export default {
             this.isReading = false;
           };
           
-          // 朗读出错时更新状态
-          utterance.onerror = () => {
-            this.isReading = false;
-            Message.error('朗读出错');
-          };
-          
           window.speechSynthesis.speak(utterance);
           this.isReading = true;
           Message.success('开始朗读');
@@ -638,6 +659,20 @@ export default {
     },
     deleteMessage() {
       this.$emit('delete', this.messageIndex);
+    },
+    startEdit() {
+      this.isEditing = true;
+      this.editedText = this.text;
+    },
+    cancelEdit() {
+      this.isEditing = false;
+      this.editedText = '';
+    },
+    saveEdit() {
+      if (this.editedText.trim()) {
+        this.$emit('edit', this.messageIndex, this.editedText.trim());
+        this.isEditing = false;
+      }
     }
   }
 }
@@ -665,7 +700,8 @@ export default {
 }
 
 .user-message {
-  flex-direction: row-reverse;
+  flex-direction: row;
+  justify-content: flex-end;
 }
 
 .ai-message {
@@ -676,20 +712,7 @@ export default {
 .ai-message.step-message {
   position: relative;
   margin-left: 20px;
-  border-left: 2px dashed var(--color-primary-light);
   animation: fadeScale 0.25s ease-out forwards;
-}
-
-.ai-message.step-message::before {
-  content: '';
-  position: absolute;
-  left: -6px;
-  top: 15px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: var(--color-primary);
-  box-shadow: 0 0 8px var(--color-primary-light);
 }
 
 .message-avatar {
@@ -725,6 +748,18 @@ export default {
   object-fit: cover;
 }
 
+/* header中的头像样式 */
+.header-avatar {
+  flex-shrink: 0;
+}
+
+.header-avatar .user-avatar,
+.header-avatar .emoji-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}
+
 .message:hover .message-avatar {
   transform: scale(1.05);
 }
@@ -742,7 +777,7 @@ export default {
 .user-message .message-content {
   background-color: rgba(255, 255, 255, 0.8);
   border: 1px solid var(--color-mid-gray);
-  text-align: right;
+  text-align: left;
   border-top-right-radius: 4px;
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(8px);
@@ -839,12 +874,12 @@ export default {
 }
 
 .user-message .message-header {
-  flex-direction: row-reverse;
+  flex-direction: row;
 }
 
 .user-message .message-time {
-  margin-left: 0;
-  margin-right: 8px;
+  margin-left: 8px;
+  margin-right: 0;
 }
 
 /* 文档相关样式 */
@@ -924,6 +959,35 @@ export default {
 .action-btn.delete-btn:hover {
   background: rgba(245, 63, 63, 0.1);
   border-color: rgba(245, 63, 63, 0.3);
+}
+
+/* 用户消息操作按钮 */
+.user-actions {
+  justify-content: flex-end;
+}
+
+.user-actions .action-btn:first-child {
+  color: #f53f3f;
+}
+
+.user-actions .action-btn:first-child:hover {
+  background: rgba(245, 63, 63, 0.1);
+  border-color: rgba(245, 63, 63, 0.3);
+}
+
+/* 编辑模式样式 */
+.edit-mode {
+  width: 100%;
+}
+
+.edit-mode :deep(.arco-textarea) {
+  margin-bottom: 8px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
 /* 图片消息样式 */

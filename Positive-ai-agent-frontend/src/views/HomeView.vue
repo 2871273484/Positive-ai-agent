@@ -25,6 +25,7 @@
         </template>
       </a-dropdown>
     </div>
+    
     <!-- 视频背景 -->
     <div class="video-wrapper">
       <video ref="videoRef" class="bg-video" autoplay muted loop playsinline @error="handleVideoError">
@@ -43,7 +44,7 @@
             <div class="pulse-ring main-ring"></div>
             <div class="pulse-ring main-ring delay"></div>
           </div>
-          <h3>AI 超级智能体</h3>
+          <h3>Positive 超级智能体</h3>
           <p>专注于解决复杂任务</p>
         </div>
       </div>

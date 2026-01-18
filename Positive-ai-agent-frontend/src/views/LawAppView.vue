@@ -1,9 +1,13 @@
 <template>
-  <div class="love-app">
+  <div class="love-app" :class="{ 'dark-mode': isDarkMode }">
+    <!-- 侧边栏天气效果 -->
+    <sidebar-weather-effect :effect="weatherEffect" />
+    
     <app-top-nav 
       app-name="AI 法律顾问"
       emoji="⚖️"
-      theme="law" 
+      theme="law"
+      @theme-change="handleThemeChange"
     />
     
     <div class="sidebar-welcome">
@@ -92,6 +96,7 @@
           :message-index="index"
           @regenerate="handleRegenerate"
           @delete="handleDeleteMessage"
+          @edit="handleEditMessage"
         />
         
         <div v-if="isLoading" class="typing-indicator">
@@ -148,6 +153,7 @@ import { onBeforeUnmount, ref, watch, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
+import SidebarWeatherEffect from '@/components/SidebarWeatherEffect.vue';
 import { connectToLawChat } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
 import { IconHeart, IconDelete } from '@arco-design/web-vue/es/icon';
@@ -158,6 +164,7 @@ export default {
   components: {
     ChatMessage,
     AppTopNav,
+    SidebarWeatherEffect,
     IconHeart,
     IconDelete
   },
@@ -169,6 +176,27 @@ export default {
     const isLoading = ref(false);
     const messages = ref([]);
     const showQuickPrompts = ref(true);
+    const weatherEffect = ref('snow');
+    const isDarkMode = ref(true); // 默认夜间模式
+    
+    // 处理主题变化
+    const handleThemeChange = (darkMode) => {
+      isDarkMode.value = darkMode;
+    };
+    
+    // 根据当前月份自动设置天气效果
+    const setWeatherEffect = () => {
+      const month = new Date().getMonth() + 1;
+      if (month === 12 || month === 1 || month === 2) {
+        weatherEffect.value = 'snow';
+      } else if (month >= 6 && month <= 9) {
+        weatherEffect.value = 'rain';
+      } else {
+        weatherEffect.value = 'none';
+      }
+    };
+    
+    setWeatherEffect();
     
     // 检查登录状态
     const checkLogin = () => {
@@ -390,6 +418,16 @@ export default {
       }
     };
     
+    // 编辑消息
+    const handleEditMessage = (index, newText) => {
+      // 删除原消息及之后的所有消息
+      messages.value.splice(index);
+      saveMessages();
+      
+      // 重新发送编辑后的消息
+      sendMessage(newText);
+    };
+    
     onBeforeUnmount(() => {
       if (currentEventSource.value) {
         currentEventSource.value.close();
@@ -415,12 +453,16 @@ export default {
       userAvatar,
       handleRegenerate,
       handleDeleteMessage,
+      handleEditMessage,
       greeting,
       cityName,
       weatherIcon,
       temperature,
       openMSNWeather,
-      checkLogin
+      checkLogin,
+      weatherEffect,
+      isDarkMode,
+      handleThemeChange
     };
   }
 };
@@ -434,6 +476,18 @@ export default {
   background-color: var(--color-off-white);
   position: relative;
   overflow: hidden;
+  transition: background-color 0.5s ease;
+}
+
+/* 夜间模式 */
+.love-app.dark-mode {
+  background-color: #1a1a2e;
+}
+
+.love-app.dark-mode::before {
+  background-image: 
+    radial-gradient(circle at 10% 10%, rgba(33, 150, 243, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 90% 90%, rgba(100, 181, 246, 0.06) 0%, transparent 50%);
 }
 
 .love-app::before {
@@ -788,6 +842,13 @@ export default {
 
 .typing-indicator :deep(.arco-spin-dot) {
   color: rgba(33, 150, 243, 0.8);
+}
+
+/* 白天模式 - 聊天容器白色背景 */
+.love-app:not(.dark-mode) .chat-container {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
 @keyframes fadeScale {
