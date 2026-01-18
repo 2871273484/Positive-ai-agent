@@ -55,9 +55,20 @@
           <span class="chat-icon">🧬</span>
           <h1>AI 健康助手</h1>
         </div>
+        
+        <!-- 问候语和天气 -->
+        <div class="header-center">
+          <div class="greeting" v-if="checkLogin()">{{ greeting }}, {{ userName }}</div>
+          <div class="weather-info" @click="openMSNWeather" title="点击查看详细天气">
+            <span class="city-name">{{ cityName }}</span>
+            <span class="weather-icon">{{ weatherIcon }}</span>
+            <span class="temperature">{{ temperature }}°</span>
+          </div>
+        </div>
+        
         <el-button class="clear-btn" plain @click="clearMessages">
           <icon-delete style="margin-right: 6px;" />
-          清除记录
+          清除对话历史
         </el-button>
       </div>
       
@@ -89,8 +100,14 @@
           :key="index"
           :text="message.content"
           :is-user="message.isUser"
-          :sender-name="message.isUser ? '我' : '健康助手'"
+          :sender-name="message.isUser ? userName : '健康助手'"
           :timestamp="message.timestamp"
+          :ai-emoji="'🧬'"
+          :user-avatar="userAvatar"
+          :show-actions="true"
+          :message-index="index"
+          @regenerate="handleRegenerate"
+          @delete="handleDeleteMessage"
         />
         
         <div v-if="isLoading" class="typing-indicator">
@@ -143,11 +160,13 @@
 
 <script>
 import { onBeforeUnmount, ref, watch, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
 import { connectToHealthChat } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
 import { IconHeart, IconDelete } from '@arco-design/web-vue/es/icon';
+import { Modal } from '@arco-design/web-vue';
 
 export default {
   name: 'HealthAppView',
@@ -158,12 +177,60 @@ export default {
     IconDelete
   },
   setup() {
+    const router = useRouter();
     const chatId = ref('');
     const currentEventSource = ref(null);
     const inputValue = ref('');
     const isLoading = ref(false);
     const messages = ref([]);
     const showQuickPrompts = ref(true);
+    
+    // 检查登录状态
+    const checkLogin = () => {
+      const userInfo = localStorage.getItem('userInfo');
+      // 只要有用户信息就认为已登录
+      return !!userInfo;
+    };
+    
+    // 获取用户名和头像
+    const userName = ref('我');
+    const userAvatar = ref('');
+    const userInfo = localStorage.getItem('userInfo');
+    if (userInfo) {
+      try {
+        const parsed = JSON.parse(userInfo);
+        userName.value = parsed.userName || '我';
+        userAvatar.value = parsed.userAvatar || '';
+      } catch (e) {
+        console.error('解析用户信息失败:', e);
+      }
+    }
+    
+    // 问候语和天气
+    const greeting = ref('');
+    const cityName = ref('南京市');
+    const weatherIcon = ref('☁️');
+    const temperature = ref('12');
+    
+    const getGreeting = () => {
+      const hour = new Date().getHours();
+      if (hour < 6) return '凌晨好';
+      else if (hour < 9) return '早上好';
+      else if (hour < 12) return '上午好';
+      else if (hour < 14) return '中午好';
+      else if (hour < 18) return '下午好';
+      else if (hour < 22) return '晚上好';
+      else return '夜深了';
+    };
+    
+    const openMSNWeather = () => {
+      window.open('https://www.msn.cn/zh-cn/weather', '_blank');
+    };
+    
+    greeting.value = getGreeting();
+    setInterval(() => {
+      greeting.value = getGreeting();
+    }, 60000);
     
     chatId.value = getOrCreateChatId('health_app_chat_id');
     
@@ -185,6 +252,10 @@ export default {
     
     const clearMessages = () => {
       if (window.confirm('你确定要清除所有聊天记录吗？此操作不可恢复。')) {
+        // 停止所有朗读
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
         messages.value = [];
         localStorage.removeItem(`chat_messages_${chatId.value}`);
         showQuickPrompts.value = true;
@@ -226,6 +297,23 @@ export default {
     };
     
     const sendMessage = (message) => {
+      // 检查登录状态
+      if (!checkLogin()) {
+        Modal.confirm({
+          title: '登录提示',
+          content: '您还未登录，登录后即可使用AI助手功能。立即登录，开启智能对话体验！',
+          okText: '去登录',
+          cancelText: '取消',
+          onOk: () => {
+            // 使用 nextTick 确保对话框先关闭
+            nextTick(() => {
+              router.push('/login');
+            });
+          }
+        });
+        return;
+      }
+      
       // 先保存消息内容（优先使用传入的message，否则使用inputValue）
       const messageToSend = (message && message.trim()) ? message : inputValue.value;
       
@@ -290,10 +378,38 @@ export default {
       currentEventSource.value = eventSource;
     };
     
+    const handleRegenerate = (index) => {
+      // 重新生成消息
+      const userMessage = messages.value[index - 1];
+      if (userMessage && userMessage.isUser) {
+        // 删除当前AI回复
+        messages.value.splice(index, 1);
+        saveMessages();
+        // 重新发送用户消息
+        sendMessage(userMessage.content);
+      }
+    };
+    
+    const handleDeleteMessage = (index) => {
+      if (window.confirm('确定要删除这条消息吗？')) {
+        // 停止所有朗读
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        messages.value.splice(index, 1);
+        saveMessages();
+        Message.success('消息已删除');
+      }
+    };
+    
     onBeforeUnmount(() => {
       if (currentEventSource.value) {
         currentEventSource.value.close();
         currentEventSource.value = null;
+      }
+      // 停止所有朗读
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
     });
     
@@ -306,7 +422,17 @@ export default {
       clearMessages,
       handleKeydown,
       IconHeart,
-      showQuickPrompts
+      showQuickPrompts,
+      userName,
+      userAvatar,
+      handleRegenerate,
+      handleDeleteMessage,
+      greeting,
+      cityName,
+      weatherIcon,
+      temperature,
+      openMSNWeather,
+      checkLogin
     };
   }
 };
@@ -484,18 +610,66 @@ export default {
   align-items: center;
   margin-bottom: 20px;
   padding-bottom: 20px;
-  border-bottom: 1px solid var(--color-mid-gray);
   position: relative;
+}
+
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: 1;
+  justify-content: center;
+}
+
+.greeting {
+  font-size: 18px;
+  font-weight: 500;
+  color: #333;
+}
+
+.weather-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(76, 175, 80, 0.2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.weather-info:hover {
+  background: rgba(76, 175, 80, 0.1);
+  border-color: rgba(76, 175, 80, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.2);
+}
+
+.city-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+}
+
+.weather-icon {
+  font-size: 20px;
+}
+
+.temperature {
+  font-size: 16px;
+  font-weight: 600;
+  color: #4caf50;
 }
 
 .chat-header::after {
   content: '';
   position: absolute;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
-  width: 100px;
-  height: 2px;
-  background: linear-gradient(90deg, rgb(76, 175, 80), transparent);
+  width: 100%;
+  height: 1px;
+  background: #e5e5e5;
 }
 
 .quick-prompts {
@@ -563,17 +737,6 @@ export default {
   margin: 0;
   letter-spacing: 0.4px;
   position: relative;
-}
-
-.chat-title h1::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 40%;
-  height: 2px;
-  background: linear-gradient(90deg, rgba(76, 175, 80, 0.5), transparent);
-  opacity: 0.7;
 }
 
 .chat-content {

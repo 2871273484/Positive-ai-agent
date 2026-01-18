@@ -293,15 +293,15 @@ onMounted(() => {
 .user-avatar-box {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 20px;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 25px;
   cursor: pointer;
   transition: all 0.3s;
 }
 
 .user-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -590,5 +590,18 @@ onMounted(() => {
   background: #f3e5f5;
   border-bottom-color: rgba(156, 39, 176, 0.2);
   box-shadow: 0 2px 10px rgba(156, 39, 176, 0.1);
+}
+
+/* 菜单项样式 - 确保文字在一行显示 */
+:deep(.arco-menu-item) {
+  white-space: nowrap;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:deep(.arco-menu-item .arco-icon) {
+  flex-shrink: 0;
 }
 </style>

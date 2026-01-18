@@ -1,9 +1,7 @@
 <template>
   <div class="message" :class="{ 'user-message': isUser, 'ai-message': !isUser, 'step-message': isStepMessage }">
     <div class="message-avatar" v-if="!isUser">
-      <a-avatar :size="32" :style="{ backgroundColor: '#3370FF' }">
-        <IconRobot />
-      </a-avatar>
+      <div class="emoji-avatar">{{ aiEmoji }}</div>
     </div>
     <div class="message-content">
       <div class="message-header">
@@ -34,19 +32,45 @@
         </div>
         <div v-else-if="!isUser" v-html="renderedMarkdown" class="markdown-content"></div>
         <template v-else>{{ text }}</template>
+        
+        <!-- AI消息的操作按钮 -->
+        <div v-if="!isUser && showActions" class="message-actions">
+          <button class="action-btn" @click="copyMessage" title="复制">
+            <icon-copy />
+          </button>
+          <button class="action-btn" @click="regenerateMessage" title="重新生成">
+            <icon-refresh />
+          </button>
+          <button class="action-btn" @click="readAloud" :class="{ active: isReading }" :title="isReading ? '停止朗读' : '朗读'">
+            <icon-sound />
+          </button>
+          <button class="action-btn" @click="likeMessage" :class="{ active: isLiked }" title="点赞">
+            <icon-thumb-up />
+          </button>
+          <button class="action-btn" @click="dislikeMessage" :class="{ active: isDisliked }" title="点踩">
+            <icon-thumb-down />
+          </button>
+          <button class="action-btn" @click="shareMessage" title="分享">
+            <icon-share-alt />
+          </button>
+          <button class="action-btn delete-btn" @click="deleteMessage" title="删除">
+            <icon-delete />
+          </button>
+        </div>
       </div>
     </div>
     <div class="message-avatar" v-if="isUser">
-      <a-avatar :size="32" :style="{ backgroundColor: '#16CA9D' }">
-        <IconUser />
-      </a-avatar>
+      <div class="user-avatar" v-if="userAvatar">
+        <img :src="userAvatar" :alt="senderName" />
+      </div>
+      <div class="emoji-avatar" v-else>🧠</div>
     </div>
   </div>
 </template>
 
 <script>
-import { h } from 'vue';
-import { IconRobot, IconUser, IconFilePdf } from '@arco-design/web-vue/es/icon';
+import { h, ref } from 'vue';
+import { IconRobot, IconUser, IconFilePdf, IconCopy, IconRefresh, IconSound, IconThumbUp, IconThumbDown, IconShareAlt, IconDelete } from '@arco-design/web-vue/es/icon';
 import { Message } from '@arco-design/web-vue';
 import { marked } from 'marked';
 
@@ -83,7 +107,14 @@ export default {
     IconRobot,
     IconUser,
     IconFilePdf,
-    IconFileHtml
+    IconFileHtml,
+    IconCopy,
+    IconRefresh,
+    IconSound,
+    IconThumbUp,
+    IconThumbDown,
+    IconShareAlt,
+    IconDelete
   },
   props: {
     text: {
@@ -101,7 +132,35 @@ export default {
     timestamp: {
       type: Number,
       default: () => Date.now()
+    },
+    aiEmoji: {
+      type: String,
+      default: '🤖'
+    },
+    userAvatar: {
+      type: String,
+      default: ''
+    },
+    showActions: {
+      type: Boolean,
+      default: false
+    },
+    messageIndex: {
+      type: Number,
+      default: 0
     }
+  },
+  emits: ['regenerate', 'delete'],
+  setup(props, { emit }) {
+    const isLiked = ref(false);
+    const isDisliked = ref(false);
+    const isReading = ref(false);
+    
+    return {
+      isLiked,
+      isDisliked,
+      isReading
+    };
   },
   computed: {
     formattedTime() {
@@ -498,6 +557,87 @@ export default {
     previewImage(imageUrl) {
       // 在新标签页中打开图片
       window.open(imageUrl, '_blank');
+    },
+    copyMessage() {
+      navigator.clipboard.writeText(this.text).then(() => {
+        Message.success('已复制到剪贴板');
+      }).catch(() => {
+        Message.error('复制失败');
+      });
+    },
+    regenerateMessage() {
+      this.$emit('regenerate', this.messageIndex);
+      Message.info('正在重新生成...');
+    },
+    readAloud() {
+      if ('speechSynthesis' in window) {
+        if (this.isReading) {
+          // 停止朗读
+          window.speechSynthesis.cancel();
+          this.isReading = false;
+          Message.info('已停止朗读');
+        } else {
+          // 开始朗读
+          const utterance = new SpeechSynthesisUtterance(this.text);
+          utterance.lang = 'zh-CN';
+          
+          // 朗读结束时更新状态
+          utterance.onend = () => {
+            this.isReading = false;
+          };
+          
+          // 朗读出错时更新状态
+          utterance.onerror = () => {
+            this.isReading = false;
+            Message.error('朗读出错');
+          };
+          
+          window.speechSynthesis.speak(utterance);
+          this.isReading = true;
+          Message.success('开始朗读');
+        }
+      } else {
+        Message.error('您的浏览器不支持语音朗读');
+      }
+    },
+    stopAllSpeech() {
+      // 停止所有朗读
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        this.isReading = false;
+      }
+    },
+    likeMessage() {
+      this.isLiked = !this.isLiked;
+      if (this.isLiked) {
+        this.isDisliked = false;
+        Message.success('感谢您的反馈');
+      }
+    },
+    dislikeMessage() {
+      this.isDisliked = !this.isDisliked;
+      if (this.isDisliked) {
+        this.isLiked = false;
+        Message.info('我们会继续改进');
+      }
+    },
+    shareMessage() {
+      if (navigator.share) {
+        navigator.share({
+          title: 'AI助手回复',
+          text: this.text
+        }).then(() => {
+          Message.success('分享成功');
+        }).catch(() => {
+          Message.info('分享已取消');
+        });
+      } else {
+        this.copyMessage();
+        Message.info('已复制内容，您可以手动分享');
+      }
+    },
+    deleteMessage() {
+      this.$emit('delete', this.messageIndex);
     }
   }
 }
@@ -559,6 +699,32 @@ export default {
   transition: transform var(--transition-quick);
 }
 
+.emoji-avatar {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .message:hover .message-avatar {
   transform: scale(1.05);
 }
@@ -571,10 +737,6 @@ export default {
   word-break: break-word;
   line-height: 1.6;
   backdrop-filter: blur(10px);
-  max-height: 500px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-mid-gray) transparent;
 }
 
 .user-message .message-content {
@@ -590,15 +752,11 @@ export default {
 }
 
 .ai-message .message-content {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: #ffffff;
   border: 1px solid var(--color-light-gray);
   text-align: left;
   border-top-left-radius: 4px;
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(8px);
-  background-image: linear-gradient(135deg, 
-    rgba(255, 255, 255, 0.4) 0%, 
-    rgba(233, 223, 212, 0.2) 100%);
 }
 
 .ai-message.step-message .message-content {
@@ -721,18 +879,51 @@ export default {
   text-decoration: underline;
 }
 
-/* 添加消息内容的滚动条样式 */
-.message-content::-webkit-scrollbar {
-  width: 4px;
+/* 移除消息内容的滚动条样式（已在上方隐藏） */
+
+/* 消息操作按钮 */
+.message-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-.message-content::-webkit-scrollbar-track {
+.action-btn {
   background: transparent;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #666;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.message-content::-webkit-scrollbar-thumb {
-  background-color: var(--color-mid-gray);
-  border-radius: 10px;
+.action-btn:hover {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #333;
+}
+
+.action-btn.active {
+  background: rgba(51, 112, 255, 0.1);
+  border-color: rgba(51, 112, 255, 0.3);
+  color: #3370FF;
+}
+
+.action-btn.delete-btn {
+  margin-left: auto;
+  color: #f53f3f;
+}
+
+.action-btn.delete-btn:hover {
+  background: rgba(245, 63, 63, 0.1);
+  border-color: rgba(245, 63, 63, 0.3);
 }
 
 /* 图片消息样式 */

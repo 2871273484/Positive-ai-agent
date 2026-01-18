@@ -1,9 +1,9 @@
 package com.xr.positiveaiagent.controller;
 
 import com.xr.positiveaiagent.app.AccompanyApp;
+import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.tool.ToolCallback;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,10 +21,7 @@ public class HealthController {
     private AccompanyApp accompanyApp;
 
     @Resource
-    private ToolCallback[] allTools;
-
-    @Resource
-    private ChatModel dashscopeChatModel;
+    private UserService userService;
 
     /**
      * 同步调用 AI 健康助手应用
@@ -34,7 +31,8 @@ public class HealthController {
      * @return
      */
     @GetMapping("/chat/sync")
-    public String doChatWithLoveAppSync(String message, String chatId) {
+    public String doChatWithLoveAppSync(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return accompanyApp.doChat(message, chatId);
     }
 
@@ -46,7 +44,8 @@ public class HealthController {
      * @return
      */
     @GetMapping(value = "/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithLoveAppSSE(String message, String chatId) {
+    public Flux<String> doChatWithLoveAppSSE(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return accompanyApp.doChatByStream(message, chatId);
     }
 
@@ -58,7 +57,8 @@ public class HealthController {
      * @return
      */
     @GetMapping(value = "/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId) {
+    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         return accompanyApp.doChatByStream(message, chatId)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
@@ -73,7 +73,8 @@ public class HealthController {
      * @return
      */
     @GetMapping(value = "/chat/sse_emitter")
-    public SseEmitter doChatWithLoveAppServerSseEmitter(String message, String chatId) {
+    public SseEmitter doChatWithLoveAppServerSseEmitter(String message, String chatId, HttpServletRequest request) {
+        userService.getLoginUser(request);
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter sseEmitter = new SseEmitter(180000L); // 3 分钟超时
         // 获取 Flux 响应式数据流并且直接通过订阅推送给 SseEmitter

@@ -2,8 +2,6 @@ package com.xr.positiveaiagent.controller;
 
 import com.xr.positiveaiagent.app.AccompanyApp;
 import jakarta.annotation.Resource;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.tool.ToolCallback;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,11 +18,7 @@ public class ProgrammingController {
     @Resource
     private AccompanyApp accompanyApp;
 
-    @Resource
-    private ToolCallback[] allTools;
 
-    @Resource
-    private ChatModel dashscopeChatModel;
 
     /**
      * 同步调用 AI 编程助手应用

@@ -1,7 +1,5 @@
 import axios from 'axios';
 import { EventSourcePolyfill } from 'event-source-polyfill';
-// 如果上面的导入方式不起作用，可以改用原生 EventSource
-const EventSource = window.EventSource || EventSourcePolyfill;
 
 const API_BASE_URL = 'http://localhost:8080/api';
 
@@ -11,12 +9,17 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true
 });
 
 // AI陪伴助手应用的SSE连接
-export const connectToLoveAppSse = (message, chatId, onMessage, onError) => {
+export const connectToAccompanyAppSse = (message, chatId, onMessage, onError) => {
   const url = `${API_BASE_URL}/accompany/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
-  const eventSource = new EventSource(url);
+  
+  // 使用 EventSourcePolyfill 以支持 withCredentials
+  const eventSource = new EventSourcePolyfill(url, {
+    withCredentials: true
+  });
   
   eventSource.onmessage = (event) => {
     if (onMessage && event.data) {
@@ -36,8 +39,12 @@ export const connectToLoveAppSse = (message, chatId, onMessage, onError) => {
 
 // AI超级智能体应用的SSE连接
 export const connectToManusChat = (message, onMessage, onError) => {
-  const url = `${API_BASE_URL}/ai/manus/chat?message=${encodeURIComponent(message)}`;
-  const eventSource = new EventSource(url);
+  const url = `${API_BASE_URL}/manus/chat?message=${encodeURIComponent(message)}`;
+  
+  // 使用 EventSourcePolyfill 以支持 withCredentials
+  const eventSource = new EventSourcePolyfill(url, {
+    withCredentials: true
+  });
   
   eventSource.onmessage = (event) => {
     if (onMessage && event.data) {
@@ -58,7 +65,11 @@ export const connectToManusChat = (message, onMessage, onError) => {
 // AI健康助手应用的SSE连接
 export const connectToHealthChat = (message, chatId, onMessage, onError) => {
   const url = `${API_BASE_URL}/health/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
-  const eventSource = new EventSource(url);
+  
+  // 使用 EventSourcePolyfill 以支持 withCredentials
+  const eventSource = new EventSourcePolyfill(url, {
+    withCredentials: true
+  });
   
   eventSource.onmessage = (event) => {
     if (onMessage && event.data) {
@@ -79,7 +90,11 @@ export const connectToHealthChat = (message, chatId, onMessage, onError) => {
 // AI法律顾问应用的SSE连接
 export const connectToLawChat = (message, chatId, onMessage, onError) => {
   const url = `${API_BASE_URL}/law/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
-  const eventSource = new EventSource(url);
+  
+  // 使用 EventSourcePolyfill 以支持 withCredentials
+  const eventSource = new EventSourcePolyfill(url, {
+    withCredentials: true
+  });
   
   eventSource.onmessage = (event) => {
     if (onMessage && event.data) {
@@ -100,7 +115,11 @@ export const connectToLawChat = (message, chatId, onMessage, onError) => {
 // AI编程助手应用的SSE连接
 export const connectToProgrammingChat = (message, chatId, onMessage, onError) => {
   const url = `${API_BASE_URL}/programming/chat/sse?message=${encodeURIComponent(message)}&chatId=${encodeURIComponent(chatId)}`;
-  const eventSource = new EventSource(url);
+  
+  // 使用 EventSourcePolyfill 以支持 withCredentials
+  const eventSource = new EventSourcePolyfill(url, {
+    withCredentials: true
+  });
   
   eventSource.onmessage = (event) => {
     if (onMessage && event.data) {

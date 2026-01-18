@@ -4,7 +4,7 @@
     <div class="user-corner" v-if="userInfo">
       <a-dropdown>
         <div class="user-avatar-box">
-          <a-avatar :src="userInfo.userAvatar" size="small">
+          <a-avatar :src="userInfo.userAvatar" :size="30">
             {{ userInfo.userName?.charAt(0) || 'U' }}
           </a-avatar>
           <span class="user-name">{{ userInfo.userName || '用户' }}</span>
@@ -185,23 +185,23 @@ const navigateTo = (path) => {
 }
 
 const goToLoveApp = () => {
-  router.push('/love-app')
+  router.push('/accompany')
 }
 
 const goToManusApp = () => {
-  router.push('/manus-app')
+  router.push('/positive-manus')
 }
 
 const goToHealthApp = () => {
-  router.push('/health-app')
+  router.push('/health')
 }
 
 const goToLawApp = () => {
-  router.push('/law-app')
+  router.push('/law')
 }
 
 const goToProgrammingApp = () => {
-  router.push('/programming-app')
+  router.push('/programming')
 }
 
 const handleStartUse = () => {
@@ -314,10 +314,10 @@ onMounted(() => {
 .user-avatar-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   padding: 6px 12px;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  border-radius: 19px;
   cursor: pointer;
   transition: all 0.3s;
 }
@@ -329,6 +329,20 @@ onMounted(() => {
 .user-name {
   color: #fff;
   font-size: 14px;
+  font-weight: 500;
+}
+
+/* 菜单项样式 - 确保文字在一行显示 */
+:deep(.arco-menu-item) {
+  white-space: nowrap;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:deep(.arco-menu-item .arco-icon) {
+  flex-shrink: 0;
 }
 
 .video-wrapper {
