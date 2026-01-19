@@ -67,8 +67,8 @@ public class CalculatorTool {
      *                   - 开方: "Math.sqrt(16)"
      * @return 计算过程和结果
      */
-    @Tool(description = "仅用于数学计算。支持基本算术运算（+、-、*、/）、幂运算、三角函数、对数、平方根等。不要用于日期计算或其他非数学任务。")
-    public String calculate(@ToolParam(description = "数学表达式，例如：'2 + 3 * 4'、'Math.sqrt(16)'、'Math.pow(2, 10)'。必须是有效的数学表达式，不能为空。") String expression) {
+    @Tool(description = "【仅限纯数字计算】此工具只能计算纯数字表达式！如果输入包含任何中文、'搜'、'查'、'找'等词，绝对禁止使用此工具！适用：'123*456'、'2+3'、'Math.sqrt(16)'。禁止：任何包含文字的输入。")
+    public String calculate(@ToolParam(description = "纯数学表达式，只能包含数字和数学符号，例如：'2 + 3 * 4'、'Math.sqrt(16)'、'Math.pow(2, 10)'。如果包含任何中文或文字内容，不要使用此工具！") String expression) {
         try {
             log.info("收到计算请求，表达式: '{}'", expression);
             

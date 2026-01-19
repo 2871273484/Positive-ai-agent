@@ -41,8 +41,8 @@ public class ImageSearchTool {
     /**
      * 搜索图片并返回markdown格式的图片链接
      */
-    @Tool(description = "Search for images from the web using keywords")
-    public String searchImage(@ToolParam(description = "Search query keyword") String query) {
+    @Tool(description = "【图片搜索工具】从网络搜索图片。⚠️ 重要：此工具每次任务只能调用一次！搜索成功后立即调用 doTerminate 结束任务，不要重复搜索！")
+    public String searchImage(@ToolParam(description = "搜索关键词，例如：'猫'、'风景'、'sunset'") String query) {
         if (StrUtil.isBlank(query)) {
             return "搜索关键词不能为空";
         }

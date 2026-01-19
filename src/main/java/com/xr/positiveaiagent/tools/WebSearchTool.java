@@ -5,17 +5,15 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 网页搜索工具类 - 免费百度搜索
@@ -56,8 +54,8 @@ public class WebSearchTool {
      * 通过百度搜索查询信息（免费，无需 API KEY）
      * 自动获取每个搜索结果的网页内容
      */
-    @Tool(description = "搜索互联网信息，获取网页内容。适用于：旅游攻略、新闻资讯、产品信息、知识查询等。会自动获取搜索结果的完整网页内容。每次会话限制3次调用。")
-    public String searchWeb(@ToolParam(description = "搜索关键词，例如：'开封旅游攻略'、'南京景点推荐'") String query) {
+    @Tool(description = "【搜索互联网信息】用于搜索、查询、查找、了解任何信息。适用于：故事、新闻、攻略、知识、产品信息等。只要用户说'搜'、'查'、'找'、'了解'、'介绍'，就用这个工具！会自动获取搜索结果的完整网页内容。每次会话限制3次调用。")
+    public String searchWeb(@ToolParam(description = "搜索关键词，例如：'王者荣耀故事'、'开封旅游攻略'、'南京景点推荐'") String query) {
         // 检查调用次数限制
         if (searchCallCount >= MAX_SEARCH_CALLS) {
             return "搜索次数已达到限制（" + MAX_SEARCH_CALLS + "次），无法继续使用搜索工具";
@@ -335,9 +333,6 @@ public class WebSearchTool {
             } else if (result.link != null && !result.link.isEmpty()) {
                 sb.append("【链接】\n");
                 sb.append(result.link);
-                if (result.link.contains("baidu.com/link")) {
-                    sb.append(" (百度跳转链接)");
-                }
                 sb.append("\n\n");
             }
             

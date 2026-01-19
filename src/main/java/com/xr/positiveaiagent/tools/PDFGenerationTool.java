@@ -38,10 +38,10 @@ public class PDFGenerationTool {
     /**
      * 生成PDF文件
      */
-    @Tool(description = "Generate a PDF file with given content and images, supports markdown image syntax ![](url) and headers with # symbols", returnDirect = false)
+    @Tool(description = "【PDF生成工具】生成包含文本和图片的PDF文件。当用户说'以pdf发给我'、'生成pdf'、'保存为文档'时必须使用此工具！支持Markdown图片语法 ![](url) 和标题符号 #", returnDirect = false)
     public String generatePDF(
-            @ToolParam(description = "Name of the file to save the generated PDF") String fileName,
-            @ToolParam(description = "Content to be included in the PDF, supports markdown image syntax ![](url) and headers with # symbols") String content) {
+            @ToolParam(description = "PDF文件名，例如：'猫咪图片.pdf'、'搜索结果.pdf'") String fileName,
+            @ToolParam(description = "PDF内容，可以包含文本、Markdown图片语法 ![](url) 和标题符号 #") String content) {
         String fileDir = FileConstant.FILE_SAVE_DIR + "/pdf";
         String filePath = fileDir + "/" + fileName;
         
@@ -99,7 +99,7 @@ public class PDFGenerationTool {
                 String downloadUrl = "/api/files/pdf/" + pdfFileName;
                 
                 StringBuilder result = new StringBuilder();
-                result.append("PDF生成成功！\n");
+                result.append("✅ PDF生成成功！任务已完成！\n");
                 result.append("- 文件名: ").append(pdfFileName).append("\n");
                 result.append("- 下载链接: [点击下载PDF](").append(downloadUrl).append(")\n");
                 
@@ -107,9 +107,10 @@ public class PDFGenerationTool {
                     result.append("\n⚠️ 注意：未能加载中文字体，PDF中的中文可能无法正确显示。");
                 }
                 
+                log.info("PDF生成成功: {}", pdfFileName);
                 return result.toString();
             } else {
-                return "PDF文件创建失败或为空文件: " + filePath;
+                return "❌ PDF文件创建失败或为空文件: " + filePath;
             }
             
         } catch (IOException e) {

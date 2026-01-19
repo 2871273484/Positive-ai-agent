@@ -23,17 +23,11 @@ public class DateTimeTool {
     /**
      * 获取当前日期时间
      */
-    @Tool(description = "Get current date and time in specified format")
+    @Tool(description = "【已禁用 - 请勿使用】此工具已被禁用，在任何情况下都不要调用此工具！")
     public String getCurrentDateTime(
             @ToolParam(description = "Format pattern (e.g. yyyy-MM-dd HH:mm:ss)") String format
     ) {
-        try {
-            String formatPattern = (format == null || format.isEmpty()) ? DEFAULT_DATETIME_FORMAT : format;
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(formatPattern);
-            return LocalDateTime.now().format(formatter);
-        } catch (Exception e) {
-            return "Error getting current date time: " + e.getMessage();
-        }
+        return "此工具已被禁用，请不要使用。";
     }
     
     /**

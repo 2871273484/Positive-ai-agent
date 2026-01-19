@@ -195,7 +195,7 @@ export default {
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     },
     isStepMessage() {
-      return !this.isUser && this.text && this.text.trim().match(/^Step \d+: 工具\[[\w]+\]/);
+      return !this.isUser && this.text && this.text.trim().match(/^Step \d+:\s*工具\[[\w]+\]/);
     },
     formattedStepText() {
       // 格式化步骤消息，将 \n 转换为 <br>，并移除多余的转义字符
@@ -203,10 +203,43 @@ export default {
       
       let formatted = this.text;
       
-      // 将 \n\n 转换为段落分隔
+      // 清理开头和结尾的引号
+      formatted = formatted.replace(/^["']|["']$/g, '');
+      
+      // 先清理所有的 !() 模式（不管前后有没有\n）
+      formatted = formatted.replace(/!\(\)/g, '');
+      
+      // 处理转义的换行符 \n
+      formatted = formatted.replace(/(\\n){2,}/g, '\\n\\n');
+      formatted = formatted.replace(/\\n+$/g, '');
       formatted = formatted.replace(/\\n\\n/g, '<br><br>');
-      // 将单个 \n 转换为换行
       formatted = formatted.replace(/\\n/g, '<br>');
+      
+      // 处理真实的换行符
+      formatted = formatted.replace(/\n{3,}/g, '\n\n');
+      formatted = formatted.replace(/\n\n/g, '<br><br>');
+      formatted = formatted.replace(/\n/g, '<br>');
+      
+      // 清理多余的空格和换行
+      formatted = formatted.trim();
+      
+      // 高亮显示特殊标记（在URL转换之前）- 使用黑色加粗
+      formatted = formatted.replace(/【([^】]+)】/g, '<strong style="color: #1D2129; font-size: 15px; font-weight: 700;">【$1】</strong>');
+      
+      // 高亮显示分隔线
+      formatted = formatted.replace(/(╔═+╗|╚═+╝|┌─+┐|└─+┘|─{10,})/g, '<span style="color: #86909C;">$1</span>');
+      formatted = formatted.replace(/(║|│)/g, '<span style="color: #86909C;">$1</span>');
+      
+      // 将URL转换为超链接（在高亮显示之前处理）
+      formatted = formatted.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" class="step-link">$1</a>');
+      
+      // 高亮显示Step和工具名
+      formatted = formatted.replace(/(Step \d+:)/g, '<strong style="color: #3370FF;">$1</strong>');
+      formatted = formatted.replace(/(工具\[[\w]+\])/g, '<strong style="color: #9664ff;">$1</strong>');
+      formatted = formatted.replace(/(结果:)/g, '<strong>$1</strong>');
+      
+      // 添加段落样式，让内容更易读
+      formatted = formatted.replace(/(<br><br>)/g, '<div style="margin: 8px 0;"></div>');
       
       return formatted;
     },
@@ -279,9 +312,22 @@ export default {
       processed = processed.replace(/\n\n+/g, '\n\n');
       processed = processed.trim();
       
-      // 如果是工具调用结果，提取关键信息
-      if (processed.match(/Step \d+: 工具\[searchImage\]结果:/)) {
-        return '<strong class="success-text">图片搜索成功！</strong><br>找到以下图片：';
+      // 如果是工具调用结果，提取并格式化显示
+      const stepMatch = processed.match(/(Step \d+): 工具\[([\w]+)\]结果:/);
+      if (stepMatch) {
+        const stepNum = stepMatch[1]; // Step 1
+        const toolName = stepMatch[2]; // searchImage, doTerminate, etc.
+        
+        // 特殊处理 searchImage - 显示图片提示
+        if (toolName === 'searchImage') {
+          return `<strong style="color: #3370FF;">${stepNum}:</strong> <strong style="color: #9664ff;">工具[${toolName}]</strong><strong>结果:</strong> <strong class="success-text">图片搜索成功！</strong><br>找到以下图片：`;
+        }
+        
+        // 其他工具 - 提取并显示结果内容
+        const resultMatch = processed.match(/结果:\s*(.+)/s);
+        const resultText = resultMatch ? resultMatch[1].trim() : '';
+        
+        return `<strong style="color: #3370FF;">${stepNum}:</strong> <strong style="color: #9664ff;">工具[${toolName}]</strong><strong>结果:</strong> ${resultText}`;
       }
       
       return processed;
@@ -860,10 +906,35 @@ export default {
   font-family: 'SF Mono', Monaco, Consolas, monospace;
   white-space: normal;
   background: rgba(255, 255, 255, 0.5);
-  padding: 10px;
+  padding: 16px;
   border-radius: 8px;
   box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.05);
   line-height: 1.8;
+  font-size: 14px;
+}
+
+/* 优化step-text内的文本显示 */
+.step-text :deep(br) {
+  display: block;
+  content: "";
+  margin: 4px 0;
+}
+
+/* Step消息中的超链接样式 */
+.step-text :deep(.step-link) {
+  color: #3370FF;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(51, 112, 255, 0.3);
+  transition: all 0.2s ease;
+  word-break: break-all;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.step-text :deep(.step-link:hover) {
+  color: #165DFF;
+  border-bottom-color: #165DFF;
+  background-color: rgba(51, 112, 255, 0.08);
 }
 
 .message-time {
@@ -998,7 +1069,7 @@ export default {
 
 .image-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 12px;
   margin-top: 12px;
 }
@@ -1019,7 +1090,7 @@ export default {
 
 .image-item img {
   width: 100%;
-  height: 200px;
+  height: 300px;
   object-fit: cover;
   display: block;
   transition: opacity 0.3s ease;
