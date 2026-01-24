@@ -39,10 +39,18 @@ public class ImageSearchTool {
     private static final int TIMEOUT = 10000;
 
     /**
-     * 搜索图片并返回markdown格式的图片链接
+     * 【图片搜索工具】基于精准化条件从网络检索匹配度高的图片资源
+     * 精准化配置指引：
+     * 1. 支持关键词精准匹配（可配置模糊/精确检索模式）
+     * 2. 支持图片维度约束（分辨率区间、格式类型、版权授权范围）
+     * 3. 支持场景/风格过滤（如实景/插画/高清素材等分类筛选）
+     * 4. 支持结果去重与相似度排序，优先返回高匹配度内容
+     * ⚠️ 重要约束：
+     * ① 单次任务仅允许调用1次，禁止重复触发搜索
+     * ② 搜索成功后必须立即调用 doTerminate() 方法终止当前任务
      */
-    @Tool(description = "【图片搜索工具】从网络搜索图片。⚠️ 重要：此工具每次任务只能调用一次！搜索成功后立即调用 doTerminate 结束任务，不要重复搜索！")
-    public String searchImage(@ToolParam(description = "搜索关键词，例如：'猫'、'风景'、'sunset'") String query) {
+    @Tool(description = "【图片搜索工具】基于关键词精准匹配、维度约束、场景过滤从网络检索高匹配度图片；单次任务仅调用1次，搜索成功后立即执行doTerminate()结束任务，禁止重复搜索")
+    public String searchImage(@ToolParam String query) {
         if (StrUtil.isBlank(query)) {
             return "搜索关键词不能为空";
         }

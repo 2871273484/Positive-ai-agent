@@ -63,7 +63,7 @@
         </div>
         <div class="prompt-row">
           <button class="prompt-btn" @click="sendMessage('帮我搜索一下小猫图片')">帮我搜索一下小猫图片</button>
-          <button class="prompt-btn" @click="sendMessage('帮我规划一下南京三日游')">帮我规划一下南京三日游</button>
+          <button class="prompt-btn" @click="sendMessage('帮我规划一下南京三日游，并搜索一些南京景点图片，然后全部以PDF返回给我')">帮我规划一下南京三日游，并搜索一些南京景点图片，然后全部以PDF返回给我</button>
           <button class="prompt-btn" @click="sendMessage('奔驰S级梅赛德斯')">奔驰S级梅赛德斯</button>
         </div>
       </div>

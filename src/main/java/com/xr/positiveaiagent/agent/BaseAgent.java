@@ -35,7 +35,9 @@ public abstract class BaseAgent {
     private int maxSteps = 10;
     
     // 循环检测
-    private int duplicateThreshold = 2;
+    private int duplicateThreshold = 2;  // 降低阈值，更快检测循环
+    private int maxConsecutiveLoops = 3;  // 最多允许3次循环检测
+    private int loopDetectionCount = 0;   // 循环检测次数
     
     // LLM与记忆
     private ChatClient chatClient;
@@ -65,8 +67,21 @@ public abstract class BaseAgent {
                 
                 // 检查是否陷入循环
                 if (isStuck()) {
+                    loopDetectionCount++;
+                    log.warn("检测到循环 ({}/{})", loopDetectionCount, maxConsecutiveLoops);
+                    
+                    if (loopDetectionCount >= maxConsecutiveLoops) {
+                        log.error("连续{}次检测到循环，强制终止任务", loopDetectionCount);
+                        state = AgentState.FINISHED;
+                        results.add("终止: 检测到持续循环，任务无法继续");
+                        break;
+                    }
+                    
                     handleStuckState();
                     results.add("检测到可能的循环，已添加额外提示以避免重复");
+                } else {
+                    // 重置循环检测计数
+                    loopDetectionCount = 0;
                 }
             }
             

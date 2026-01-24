@@ -21,7 +21,7 @@ public class ToolRegistration {
     public ToolCallbackProvider myToolCallbackProvider() {
         return MethodToolCallbackProvider.builder().toolObjects(
                         new FileOperationTool(),
-                        new WebSearchTool(),  // 免费百度搜索，无需 API KEY
+                        new BingSearchTool(),  // 必应搜索，替代百度搜索
                         new WebScrapingTool(),
                         new ResourceDownloadTool(),
                         new TerminalOperationTool(),
@@ -42,7 +42,7 @@ public class ToolRegistration {
         // 实例化所有工具
         return ToolCallbacks.from(
                 new FileOperationTool(),
-                new WebSearchTool(),  // 免费百度搜索，无需 API KEY
+                new BingSearchTool(),  // 必应搜索，替代百度搜索
                 new WebScrapingTool(),
                 new ResourceDownloadTool(),
                 new TerminalOperationTool(),

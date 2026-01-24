@@ -32,6 +32,10 @@ public class ToolCallAgent extends ReActAgent {
     private final ToolCallingManager toolCallingManager;
     private final ChatOptions chatOptions;
     private ChatResponse toolCallChatResponse;
+    
+    // 跟踪连续无工具调用的次数
+    private int consecutiveNoToolCalls = 0;
+    private static final int MAX_NO_TOOL_CALLS = 3;
 
     public ToolCallAgent(ToolCallback[] availableTools) {
         super();
@@ -74,6 +78,9 @@ public class ToolCallAgent extends ReActAgent {
             log.info("{}选择了{}个工具", getName(), toolCallList.size());
 
             if (toolCallList.size() > 0) {
+                // 重置计数器
+                consecutiveNoToolCalls = 0;
+                
                 String toolCallInfo = toolCallList.stream()
                         .map(tc -> String.format("工具: %s, 参数: %s", tc.name(), tc.arguments()))
                         .collect(Collectors.joining("\n"));
