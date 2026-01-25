@@ -109,6 +109,17 @@ public class ToolCallAgent extends ReActAgent {
 
             // 没有工具调用时记录助手消息
             if (toolCallList.isEmpty()) {
+                consecutiveNoToolCalls++;
+                log.warn("{}连续{}次未选择工具 (最大允许{}次)", getName(), consecutiveNoToolCalls, MAX_NO_TOOL_CALLS);
+                
+                // 如果连续3次没有选择工具，强制终止
+                if (consecutiveNoToolCalls >= MAX_NO_TOOL_CALLS) {
+                    log.error("{}连续{}次声称要调用工具但未选择任何工具，强制终止任务", getName(), MAX_NO_TOOL_CALLS);
+                    setState(AgentState.FINISHED);
+                    getMessageList().add(new AssistantMessage("任务终止：检测到连续" + MAX_NO_TOOL_CALLS + "次无效的工具选择"));
+                    return false;
+                }
+                
                 getMessageList().add(assistantMessage);
                 return false;
             }
@@ -137,6 +148,13 @@ public class ToolCallAgent extends ReActAgent {
         // 更新消息上下文
         setMessageList(result.conversationHistory());
         ToolResponseMessage response = (ToolResponseMessage) CollUtil.getLast(result.conversationHistory());
+
+        // 记录 token 使用情况
+        if (toolCallChatResponse != null && toolCallChatResponse.getMetadata() != null && toolCallChatResponse.getMetadata().getUsage() != null) {
+            var usage = toolCallChatResponse.getMetadata().getUsage();
+            log.info("【{} Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                getName(), usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
+        }
 
         // 检查是否调用了终止工具
         boolean terminated = response.getResponses().stream()

@@ -60,6 +60,14 @@ public class HealthApp {
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .call()
                 .chatResponse();
+        
+        // 记录 token 使用情况
+        if (response != null && response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+            var usage = response.getMetadata().getUsage();
+            log.info("【AI健康助手 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
+        }
+        
         String content = response.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
@@ -98,7 +106,21 @@ public class HealthApp {
                 .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .stream()
-                .content();
+                .chatResponse()
+                .doOnNext(response -> {
+                    if (response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+                        var usage = response.getMetadata().getUsage();
+                        Long totalTokens = Long.valueOf(usage.getTotalTokens());
+                        if (totalTokens != null && totalTokens > 0) {
+                            log.info("【AI健康助手 Token使用】流式方法, 输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                                usage.getPromptTokens(), usage.getCompletionTokens(), totalTokens);
+                        }
+                    }
+                })
+                .map(response -> response.getResult().getOutput().getText())
+                .doOnComplete(() -> {
+                    log.info("【AI健康助手】流式传输完成");
+                });
     }
 
     record LoveReport(String title, List<String> suggestions) {
@@ -168,6 +190,14 @@ public class HealthApp {
                 .tools(allTools)
                 .call()
                 .chatResponse();
+        
+        // 记录 token 使用情况
+        if (chatResponse != null && chatResponse.getMetadata() != null && chatResponse.getMetadata().getUsage() != null) {
+            var usage = chatResponse.getMetadata().getUsage();
+            log.info("【AI健康助手 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
+        }
+        
         String content = chatResponse.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
@@ -193,6 +223,14 @@ public class HealthApp {
                 .toolCallbacks(ToolCallbackProvider)
                 .call()
                 .chatResponse();
+        
+        // 记录 token 使用情况
+        if (response != null && response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+            var usage = response.getMetadata().getUsage();
+            log.info("【AI健康助手 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
+        }
+        
         String content = response.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;

@@ -60,9 +60,33 @@ public class AccompanyApp {
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .call()
                 .chatResponse();
+        
+        // 记录 token 使用情况
+        logTokenUsage(response, "AI陪伴助手", "doChat");
+        
         String content = response.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
+    }
+    
+    /**
+     * 记录 token 使用情况
+     */
+    private void logTokenUsage(ChatResponse response, String appName, String methodName) {
+        if (response != null && response.getMetadata() != null) {
+            var usage = response.getMetadata().getUsage();
+            if (usage != null) {
+                log.info("【{} Token使用】方法: {}, 输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                    appName, methodName, 
+                    usage.getPromptTokens(), 
+                    usage.getCompletionTokens(), 
+                    usage.getTotalTokens());
+            } else {
+                log.warn("【{}】无法获取 token 使用信息 - usage 为 null", appName);
+            }
+        } else {
+            log.warn("【{}】无法获取 token 使用信息 - response 或 metadata 为 null", appName);
+        }
     }
 
 
@@ -98,7 +122,23 @@ public class AccompanyApp {
                 .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .stream()
-                .content();
+                .chatResponse()
+                .doOnNext(response -> {
+                    // 只在有实际 token 数据时记录（避免记录全0的情况）
+                    if (response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+                        var usage = response.getMetadata().getUsage();
+                        Long totalTokens = Long.valueOf(usage.getTotalTokens());
+                        // 只有当 totalTokens 不为 null 且大于 0 时才记录
+                        if (totalTokens != null && totalTokens > 0) {
+                            log.info("【AI健康助手 Token使用】流式方法, 输入tokens: {}, 输出tokens: {}, 总tokens: {}",
+                                usage.getPromptTokens(), usage.getCompletionTokens(), totalTokens);
+                        }
+                    }
+                })
+                .map(response -> response.getResult().getOutput().getText())
+                .doOnComplete(() -> {
+                    log.info("【AI健康助手】流式传输完成");
+                });
     }
 
     record LoveReport(String title, List<String> suggestions) {
@@ -168,6 +208,10 @@ public class AccompanyApp {
                 .tools(allTools)
                 .call()
                 .chatResponse();
+        
+        // 记录 token 使用情况
+        logTokenUsage(chatResponse, "AI陪伴助手", "doChatWithTools");
+        
         String content = chatResponse.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
@@ -193,6 +237,10 @@ public class AccompanyApp {
                 .toolCallbacks(ToolCallbackProvider)
                 .call()
                 .chatResponse();
+        
+        // 记录 token 使用情况
+        logTokenUsage(response, "AI陪伴助手", "doChatWithMcp");
+        
         String content = response.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
