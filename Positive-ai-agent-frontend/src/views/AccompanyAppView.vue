@@ -161,7 +161,7 @@ import { useRouter } from 'vue-router';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
 import SidebarWeatherEffect from '@/components/SidebarWeatherEffect.vue';
-import { connectToAccompanyAppSse } from '@/api/api.js';
+import { connectToAccompanyAppSse, assertSession } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
 import { IconHeart, IconDelete } from '@arco-design/web-vue/es/icon';
 import { Modal } from '@arco-design/web-vue';
@@ -327,8 +327,9 @@ export default {
     };
     
     // 发送消息给后端
-    const sendMessage = (message) => {
-      // 检查登录状态
+    const sendMessage = async (message, options = {}) => {
+      const { skipAddUser = false } = options;
+
       if (!checkLogin()) {
         Modal.confirm({
           title: '登录提示',
@@ -336,7 +337,6 @@ export default {
           okText: '去登录',
           cancelText: '取消',
           onOk: () => {
-            // 使用 nextTick 确保对话框先关闭
             nextTick(() => {
               router.push('/login');
             });
@@ -345,54 +345,48 @@ export default {
         return;
       }
       
-      // 先保存消息内容
       const messageToSend = message || inputValue.value;
       
       if (!messageToSend.trim() || isLoading.value) return;
       
-      // 隐藏快捷按钮
       showQuickPrompts.value = false;
-      
-      // 立即清空输入框
       inputValue.value = '';
       
-      // 添加用户消息
-      const userMessage = {
-        content: messageToSend,
-        isUser: true,
-        timestamp: Date.now()
-      };
-      messages.value.push(userMessage);
-      saveMessages();
+      let userMessage;
+      if (skipAddUser) {
+        userMessage = [...messages.value].reverse().find(msg => msg.isUser && msg.content === messageToSend)
+          || { content: messageToSend, isUser: true, timestamp: Date.now() - 1 };
+      } else {
+        userMessage = {
+          content: messageToSend,
+          isUser: true,
+          timestamp: Date.now()
+        };
+        messages.value.push(userMessage);
+        saveMessages();
+      }
       
       isLoading.value = true;
       
-      // 如果有现存的连接，先关闭
       if (currentEventSource.value) {
         currentEventSource.value.close();
       }
       
-      // 用于累积SSE消息的变量
       let accumulatedResponse = '';
       
-      // 建立新的 SSE 连接
-      const eventSource = connectToAccompanyAppSse(
+      const eventSource = await connectToAccompanyAppSse(
         messageToSend,
         chatId.value,
         (data) => {
-          // 累加新收到的消息片段
           accumulatedResponse += data;
           
-          // 更新或创建AI回复消息
           const aiMessageIndex = messages.value.findIndex(
             msg => !msg.isUser && msg.timestamp > userMessage.timestamp
           );
           
           if (aiMessageIndex !== -1) {
-            // 更新现有消息
             messages.value[aiMessageIndex].content = accumulatedResponse;
           } else {
-            // 创建新消息
             const aiMessage = {
               content: accumulatedResponse,
               isUser: false,
@@ -408,28 +402,31 @@ export default {
           isLoading.value = false;
         }
       );
+
+      if (!eventSource) {
+        isLoading.value = false;
+        return;
+      }
       
-      // 当连接关闭时
       eventSource.addEventListener('done', () => {
         isLoading.value = false;
         eventSource.close();
       });
       
-      // 保存当前连接，以便后续可以关闭
       currentEventSource.value = eventSource;
     };
     
     // 重新生成消息
-    const handleRegenerate = (index) => {
+    const handleRegenerate = async (index) => {
       if (index > 0 && !messages.value[index].isUser) {
-        // 找到这条AI消息对应的用户消息
         const userMessage = messages.value[index - 1];
         if (userMessage && userMessage.isUser) {
-          // 删除AI消息
+          if (!(await assertSession())) {
+            return;
+          }
           messages.value.splice(index, 1);
           saveMessages();
-          // 重新发送用户消息
-          sendMessage(userMessage.content);
+          await sendMessage(userMessage.content, { skipAddUser: true });
         }
       }
     };

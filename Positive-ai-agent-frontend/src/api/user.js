@@ -1,4 +1,9 @@
 import axios from 'axios'
+import {
+  isUnauthorizedCode,
+  isUnauthorizedHttpStatus,
+  promptLoginRequired
+} from '../utils/authGuard'
 
 const API_BASE = 'http://localhost:8080/api'
 
@@ -25,17 +30,29 @@ request.interceptors.request.use(
 request.interceptors.response.use(
   response => {
     const res = response.data
+    // 登录/注册接口本身返回业务错误时，不要当成登录失效弹窗
+    const url = response.config?.url || ''
+    const isAuthApi = url.includes('/user/login') || url.includes('/user/register')
+
     if (res.code === 0) {
       return res
-    } else {
-      return Promise.reject(new Error(res.message || '请求失败'))
     }
+
+    if (!isAuthApi && isUnauthorizedCode(res.code)) {
+      promptLoginRequired()
+      return Promise.reject(new Error(res.message || '未登录'))
+    }
+
+    return Promise.reject(new Error(res.message || '请求失败'))
   },
   error => {
-    if (error.response?.status === 401 || error.response?.status === 403) {
-      localStorage.removeItem('userInfo')
-      localStorage.removeItem('token')
-      window.location.href = '/login'
+    const status = error.response?.status
+    const bizCode = error.response?.data?.code
+    const url = error.config?.url || ''
+    const isAuthApi = url.includes('/user/login') || url.includes('/user/register')
+
+    if (!isAuthApi && (isUnauthorizedHttpStatus(status) || isUnauthorizedCode(bizCode))) {
+      promptLoginRequired()
     }
     return Promise.reject(error)
   }

@@ -640,7 +640,6 @@ export default {
     },
     regenerateMessage() {
       this.$emit('regenerate', this.messageIndex);
-      Message.info('正在重新生成...');
     },
     readAloud() {
       if ('speechSynthesis' in window) {

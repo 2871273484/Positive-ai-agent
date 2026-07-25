@@ -154,7 +154,7 @@ import { useRouter } from 'vue-router';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
 import SidebarWeatherEffect from '@/components/SidebarWeatherEffect.vue';
-import { connectToLawChat } from '@/api/api.js';
+import { connectToLawChat, assertSession } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
 import { IconHeart, IconDelete } from '@arco-design/web-vue/es/icon';
 import { Modal } from '@arco-design/web-vue';
@@ -309,8 +309,10 @@ export default {
       }
     };
     
-    const sendMessage = (message) => {
-      // 检查登录状态
+    const sendMessage = async (message, options = {}) => {
+      const { skipAddUser = false } = options;
+
+      // 检查本地登录态
       if (!checkLogin()) {
         Modal.confirm({
           title: '登录提示',
@@ -318,7 +320,6 @@ export default {
           okText: '去登录',
           cancelText: '取消',
           onOk: () => {
-            // 使用 nextTick 确保对话框先关闭
             nextTick(() => {
               router.push('/login');
             });
@@ -327,24 +328,26 @@ export default {
         return;
       }
       
-      // 先保存消息内容
       const messageToSend = message || inputValue.value;
       
       if (!messageToSend.trim() || isLoading.value) return;
       
-      // 隐藏快捷按钮
       showQuickPrompts.value = false;
-      
-      // 立即清空输入框
       inputValue.value = '';
       
-      const userMessage = {
-        content: messageToSend,
-        isUser: true,
-        timestamp: Date.now()
-      };
-      messages.value.push(userMessage);
-      saveMessages();
+      let userMessage;
+      if (skipAddUser) {
+        userMessage = [...messages.value].reverse().find(msg => msg.isUser && msg.content === messageToSend)
+          || { content: messageToSend, isUser: true, timestamp: Date.now() - 1 };
+      } else {
+        userMessage = {
+          content: messageToSend,
+          isUser: true,
+          timestamp: Date.now()
+        };
+        messages.value.push(userMessage);
+        saveMessages();
+      }
       
       isLoading.value = true;
       
@@ -354,7 +357,7 @@ export default {
       
       let accumulatedResponse = '';
       
-      const eventSource = connectToLawChat(
+      const eventSource = await connectToLawChat(
         messageToSend,
         chatId.value,
         (data) => {
@@ -382,6 +385,11 @@ export default {
           isLoading.value = false;
         }
       );
+
+      if (!eventSource) {
+        isLoading.value = false;
+        return;
+      }
       
       eventSource.addEventListener('done', () => {
         isLoading.value = false;
@@ -392,16 +400,17 @@ export default {
     };
     
     // 重新生成消息
-    const handleRegenerate = (index) => {
+    const handleRegenerate = async (index) => {
       if (index > 0 && !messages.value[index].isUser) {
-        // 找到这条AI消息对应的用户消息
         const userMessage = messages.value[index - 1];
         if (userMessage && userMessage.isUser) {
-          // 删除AI消息
+          // 先校验 Session，避免删掉回复后才发现未登录
+          if (!(await assertSession())) {
+            return;
+          }
           messages.value.splice(index, 1);
           saveMessages();
-          // 重新发送用户消息
-          sendMessage(userMessage.content);
+          await sendMessage(userMessage.content, { skipAddUser: true });
         }
       }
     };

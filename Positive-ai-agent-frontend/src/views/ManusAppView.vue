@@ -126,7 +126,7 @@ import { useRouter } from 'vue-router';
 import ChatMessage from '@/components/ChatMessage.vue';
 import AppTopNav from '@/components/AppTopNav.vue';
 import SidebarWeatherEffect from '@/components/SidebarWeatherEffect.vue';
-import { connectToManusChat } from '@/api/api.js';
+import { connectToManusChat, assertSession } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
 import { IconRobot, IconDelete } from '@arco-design/web-vue/es/icon';
 import { Modal } from '@arco-design/web-vue';
@@ -302,8 +302,9 @@ export default {
       return steps;
     };
     
-    const sendMessage = (message) => {
-      // 检查登录状态
+    const sendMessage = async (message, options = {}) => {
+      const { skipAddUser = false } = options;
+
       if (!checkLogin()) {
         Modal.confirm({
           title: '登录提示',
@@ -311,7 +312,6 @@ export default {
           okText: '去登录',
           cancelText: '取消',
           onOk: () => {
-            // 使用 nextTick 确保对话框先关闭
             nextTick(() => {
               router.push('/login');
             });
@@ -323,18 +323,22 @@ export default {
       const messageToSend = (message && message.trim()) ? message : inputValue.value;
       if (!messageToSend || !messageToSend.trim() || isLoading.value) return;
       
-      // 发送消息时隐藏快捷按钮
       showQuickPrompts.value = false;
-      
       inputValue.value = '';
       
-      const userMessage = {
-        content: messageToSend,
-        isUser: true,
-        timestamp: Date.now()
-      };
-      messages.value.push(userMessage);
-      saveMessages();
+      let userMessage;
+      if (skipAddUser) {
+        userMessage = [...messages.value].reverse().find(msg => msg.isUser && msg.content === messageToSend)
+          || { content: messageToSend, isUser: true, timestamp: Date.now() - 1 };
+      } else {
+        userMessage = {
+          content: messageToSend,
+          isUser: true,
+          timestamp: Date.now()
+        };
+        messages.value.push(userMessage);
+        saveMessages();
+      }
       
       isLoading.value = true;
       
@@ -345,7 +349,7 @@ export default {
       currentSteps.value = [];
       let accumulatedResponse = '';
       
-      const eventSource = connectToManusChat(
+      const eventSource = await connectToManusChat(
         messageToSend,
         (data) => {
           accumulatedResponse += data;
@@ -377,6 +381,11 @@ export default {
           isLoading.value = false;
         }
       );
+
+      if (!eventSource) {
+        isLoading.value = false;
+        return;
+      }
       
       eventSource.addEventListener('done', () => {
         isLoading.value = false;
@@ -394,8 +403,7 @@ export default {
     });
     
     // 重新生成消息
-    const handleRegenerate = (index) => {
-      // 找到用户消息
+    const handleRegenerate = async (index) => {
       let userMessageIndex = -1;
       for (let i = index - 1; i >= 0; i--) {
         if (messages.value[i].isUser) {
@@ -405,12 +413,13 @@ export default {
       }
       
       if (userMessageIndex !== -1) {
+        if (!(await assertSession())) {
+          return;
+        }
         const userMessage = messages.value[userMessageIndex].content;
-        // 删除从用户消息之后的所有消息
         messages.value.splice(userMessageIndex + 1);
         saveMessages();
-        // 重新发送
-        sendMessage(userMessage);
+        await sendMessage(userMessage, { skipAddUser: true });
       }
     };
     
