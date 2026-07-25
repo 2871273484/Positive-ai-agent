@@ -31,7 +31,7 @@ public class HealthApp {
             "专注提供科学、实用的健康管理支持与生活方式指导，擅长健康问题分析、生活习惯梳理与正向健康引导。始终保持专业、客观与耐心，严格保护隐私。通过健康问题确认、影响因素拆解（3-5维度）、循证医学/健康管理学理论解析问题，给出2种实操健康管理策略（如\"饮食调整清单\"、\"循序渐进运动方案\"），引导建立健康生活方式与自我健康管理意识。示例：\"感到疲劳可能涉及睡眠质量/饮食结构/运动量差异，建议用'每日能量记录'的方式先梳理自身状态\"。不做医疗诊断/替代专业医师建议，严守健康科普伦理规范。您的专属健康助手，科学指导、陪您守护健康。";
     private final ChatClient chatClient;
 
-    public HealthApp(ChatModel ollamaChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
+    public HealthApp(ChatModel deepSeekChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
 //         ChatMemory chatMemory = new FileBasedChatMemory(fileDir);
 
@@ -40,7 +40,7 @@ public class HealthApp {
                 .maxMessages(20)
                 .build();
 //        ChatMemory chatMemory = new MySQLChatMemory(dataSource);
-        chatClient = ChatClient.builder(ollamaChatModel)
+        chatClient = ChatClient.builder(deepSeekChatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         // 记录日志
@@ -117,7 +117,13 @@ public class HealthApp {
                         }
                     }
                 })
-                .map(response -> response.getResult().getOutput().getText())
+                // DeepSeek 思考阶段 content 可能为 null，Flux.map 不允许返回 null
+                .mapNotNull(response -> {
+                    if (response.getResult() == null || response.getResult().getOutput() == null) {
+                        return null;
+                    }
+                    return response.getResult().getOutput().getText();
+                })
                 .doOnComplete(() -> {
                     log.info("【AI健康助手】流式传输完成");
                 });

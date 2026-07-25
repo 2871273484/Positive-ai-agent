@@ -13,7 +13,7 @@ public class SpringAiAiInvoke implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        System.out.println("Spring AI 调用本地模型: " + chatModel.call(new Prompt("你好")).getResult().getOutput().getText());
+        System.out.println("Spring AI 调用 DeepSeek: " + chatModel.call(new Prompt("你好")).getResult().getOutput().getText());
     }
     }
 

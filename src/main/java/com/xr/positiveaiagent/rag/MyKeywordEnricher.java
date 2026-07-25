@@ -16,7 +16,7 @@ import java.util.List;
 public class MyKeywordEnricher {
 
     @Resource
-    @Qualifier("ollamaChatModel")
+    @Qualifier("deepSeekChatModel")
     private ChatModel chatModel;
 
     /**

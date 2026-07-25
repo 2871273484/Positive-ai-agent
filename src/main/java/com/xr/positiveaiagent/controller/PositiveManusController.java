@@ -20,7 +20,7 @@ public class PositiveManusController {
     private ToolCallback[] allTools;
 
     @Resource
-    private ChatModel dashscopeChatModel;
+    private ChatModel deepSeekChatModel;
 
     @Resource
     private UserService userService;
@@ -33,7 +33,7 @@ public class PositiveManusController {
     @GetMapping("/chat")
     public SseEmitter doChatWithManus(String message, HttpServletRequest request) {
         userService.getLoginUser(request);
-        PositiveManus positiveManus = new PositiveManus(allTools, dashscopeChatModel);
+        PositiveManus positiveManus = new PositiveManus(allTools, deepSeekChatModel);
         return positiveManus.runStream(message);
     }
 }

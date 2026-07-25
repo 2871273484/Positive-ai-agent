@@ -6,17 +6,17 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.CommandLineRunner;
 
 /**
- * Spring AI 框架调用 AI 大模型（Ollama）
+ * Spring AI 框架调用 AI 大模型（DeepSeek）
  */
 // @Component
 public class OllamaAiInvoke implements CommandLineRunner {
     @Resource
-    private ChatModel ollamaChatModel;
+    private ChatModel deepSeekChatModel;
 
     @Override
     public void run(String... args) throws Exception {
-        System.out.println("ollama调用: " +
-                ollamaChatModel.call(new Prompt("你好"))
+        System.out.println("DeepSeek 调用: " +
+                deepSeekChatModel.call(new Prompt("你好"))
                         .getResult()
                         .getOutput()
                         .getText());

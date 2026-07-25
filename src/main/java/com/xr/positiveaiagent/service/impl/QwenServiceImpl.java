@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 本地模型服务实现类 - 使用 Ollama
+ * 模型服务实现类 - 使用 DeepSeek 云端模型
  */
 @Slf4j
 @Service
@@ -33,8 +33,8 @@ import java.util.UUID;
 public class QwenServiceImpl implements QwenService {
 
     private final QwenConfig qwenConfig;
-    @Qualifier("ollamaChatModel")
-    private final ChatModel chatModel; // Spring AI 的 Ollama ChatModel
+    @Qualifier("deepSeekChatModel")
+    private final ChatModel chatModel; // Spring AI 的 DeepSeek ChatModel
 
     @Override
     public QwenResponse chat(QwenTextRequest request) {
@@ -70,11 +70,11 @@ public class QwenServiceImpl implements QwenService {
             // 构建响应
             return buildResponse(response, request.getConversationId());
         } catch (Exception e) {
-            log.error("调用本地模型出错", e);
+            log.error("调用 DeepSeek 模型出错", e);
             return QwenResponse.builder()
                     .success(false)
                     .statusCode(500)
-                    .message("调用本地模型失败: " + e.getMessage())
+                    .message("调用 DeepSeek 模型失败: " + e.getMessage())
                     .build();
         }
     }
@@ -114,14 +114,14 @@ public class QwenServiceImpl implements QwenService {
             return Flowable.fromPublisher(responseFlux)
                     .map(response -> buildResponse(response, request.getConversationId()));
         } catch (Exception e) {
-            log.error("调用本地模型流式接口出错", e);
+            log.error("调用 DeepSeek 流式接口出错", e);
             return Flowable.error(e);
         }
     }
 
     @Override
     public QwenResponse multiModalChat(QwenMultiModalRequest request) {
-        log.warn("本地模型暂不支持多模态功能，将使用文本模式处理");
+        log.warn("DeepSeek 文本模型暂不支持多模态功能，将使用文本模式处理");
         
         // 将多模态请求转换为文本请求
         QwenTextRequest textRequest = new QwenTextRequest();
@@ -143,8 +143,8 @@ public class QwenServiceImpl implements QwenService {
 
     @Override
     public Flowable<QwenResponse> streamMultiModalChat(QwenMultiModalRequest request) {
-        log.warn("本地模型暂不支持多模态流式功能");
-        return Flowable.error(new UnsupportedOperationException("本地模型暂不支持多模态流式功能"));
+        log.warn("DeepSeek 文本模型暂不支持多模态流式功能");
+        return Flowable.error(new UnsupportedOperationException("DeepSeek 文本模型暂不支持多模态流式功能"));
     }
 
     /**

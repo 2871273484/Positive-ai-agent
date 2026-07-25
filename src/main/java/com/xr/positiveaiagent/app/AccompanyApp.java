@@ -31,7 +31,7 @@ public class AccompanyApp {
             "专注提供有温度的情感陪伴与心理支持，擅长情绪疏导、需求倾听与正向引导。始终保持耐心、共情与中立，严格保护隐私。通过情绪确认、需求拆解（3-5维度）、心理学理论（如积极心理学/正念沟通）解析问题，给出2种实操陪伴策略（如\"共情式回应\"模拟、\"情绪梳理清单\"），引导自我接纳与情绪调节。示例：\"感到焦虑可能涉及压力来源/情绪表达习惯差异，建议用'倾听+接纳'的方式先安抚自己\"。不评判、不做医疗/专业诊疗建议，严守伦理规范。您的专属陪伴助手，随时倾听、陪您面对。";
     private final ChatClient chatClient;
 
-    public AccompanyApp(ChatModel ollamaChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
+    public AccompanyApp(ChatModel deepSeekChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
 //         ChatMemory chatMemory = new FileBasedChatMemory(fileDir);
 
@@ -40,7 +40,7 @@ public class AccompanyApp {
                 .maxMessages(20)
                 .build();
 //        ChatMemory chatMemory = new MySQLChatMemory(dataSource);
-        chatClient = ChatClient.builder(ollamaChatModel)
+        chatClient = ChatClient.builder(deepSeekChatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         // 记录日志
@@ -135,9 +135,15 @@ public class AccompanyApp {
                         }
                     }
                 })
-                .map(response -> response.getResult().getOutput().getText())
+                // DeepSeek 思考阶段 content 可能为 null，Flux.map 不允许返回 null
+                .mapNotNull(response -> {
+                    if (response.getResult() == null || response.getResult().getOutput() == null) {
+                        return null;
+                    }
+                    return response.getResult().getOutput().getText();
+                })
                 .doOnComplete(() -> {
-                    log.info("【AI健康助手】流式传输完成");
+                    log.info("【AI陪伴助手】流式传输完成");
                 });
     }
 

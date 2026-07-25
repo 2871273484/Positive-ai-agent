@@ -17,7 +17,7 @@ public class MultiQueryExpanderDemo {
 
     private final ChatClient.Builder chatClientBuilder;
 
-    public MultiQueryExpanderDemo(@Qualifier("ollamaChatModel") ChatModel chatModel) {
+    public MultiQueryExpanderDemo(@Qualifier("deepSeekChatModel") ChatModel chatModel) {
         this.chatClientBuilder = ChatClient.builder(chatModel);
     }
 

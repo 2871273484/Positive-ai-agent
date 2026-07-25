@@ -11,7 +11,7 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
         org.springframework.ai.autoconfigure.mcp.client.SseHttpClientTransportAutoConfiguration.class,
         org.springframework.ai.autoconfigure.mcp.client.StdioTransportAutoConfiguration.class,
         org.springframework.ai.autoconfigure.mcp.client.McpClientAutoConfiguration.class,
-        // 排除 DashScope 自动配置，使用本地 Ollama 模型
+        // 排除 DashScope 自动配置，使用 DeepSeek 云端模型
         com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeChatAutoConfiguration.class
 })
 @MapperScan("com.xr.positiveaiagent.mapper")

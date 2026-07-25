@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PositiveManus extends ToolCallAgent {
 
-    public PositiveManus(ToolCallback[] allTools, @Qualifier("ollamaChatModel") ChatModel chatModel) {
+    public PositiveManus(ToolCallback[] allTools, @Qualifier("deepSeekChatModel") ChatModel chatModel) {
         super(allTools);
         
         // 基础配置

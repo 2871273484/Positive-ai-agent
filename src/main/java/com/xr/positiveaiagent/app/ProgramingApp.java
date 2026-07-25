@@ -135,7 +135,7 @@ public class ProgramingApp {
 
     private final ChatClient chatClient;
 
-    public ProgramingApp(ChatModel ollamaChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
+    public ProgramingApp(ChatModel deepSeekChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
 //         ChatMemory chatMemory = new FileBasedChatMemory(fileDir);
 
@@ -144,7 +144,7 @@ public class ProgramingApp {
                 .maxMessages(20)
                 .build();
 //        ChatMemory chatMemory = new MySQLChatMemory(dataSource);
-        chatClient = ChatClient.builder(ollamaChatModel)
+        chatClient = ChatClient.builder(deepSeekChatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         // 记录日志
@@ -221,7 +221,13 @@ public class ProgramingApp {
                         }
                     }
                 })
-                .map(response -> response.getResult().getOutput().getText())
+                // DeepSeek 思考阶段 content 可能为 null，Flux.map 不允许返回 null
+                .mapNotNull(response -> {
+                    if (response.getResult() == null || response.getResult().getOutput() == null) {
+                        return null;
+                    }
+                    return response.getResult().getOutput().getText();
+                })
                 .doOnComplete(() -> {
                     log.info("【AI编程助手】流式传输完成");
                 });

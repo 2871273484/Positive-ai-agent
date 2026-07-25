@@ -16,7 +16,7 @@ public class QueryRewriter {
 
     private final QueryTransformer queryTransformer;
 
-    public QueryRewriter(@Qualifier("ollamaChatModel") ChatModel chatModel) {
+    public QueryRewriter(@Qualifier("deepSeekChatModel") ChatModel chatModel) {
         ChatClient.Builder builder = ChatClient.builder(chatModel);
         // 创建查询重写转换器
         queryTransformer = RewriteQueryTransformer.builder()

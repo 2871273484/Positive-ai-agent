@@ -1,5 +1,11 @@
 ### CUSTOM ###
+# 含密钥的本地/测试配置，禁止入库
 application-local.yml
+**/application-local.yml
+application-test.yml
+**/application-test.yml
+src/main/resources/application-local.yml
+src/test/resources/application-test.yml
 /tmp/*
 /src/main/resources/mcp-serversbf.json
 

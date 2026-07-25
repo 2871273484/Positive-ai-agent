@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 本地模型配置类
+ * DeepSeek 云端模型配置类
  */
 @Data
 @Configuration
@@ -15,22 +15,22 @@ public class QwenConfig {
     /**
      * 文本模型名称
      */
-    private String textModel = "qwen2.5:3b";
+    private String textModel = "deepseek-v4-pro";
 
     /**
      * 视觉模型名称
      */
-    private String visionModel = "qwen2.5:3b";
+    private String visionModel = "deepseek-v4-pro";
 
     /**
      * 视频模型名称
      */
-    private String videoModel = "qwen2.5:3b";
+    private String videoModel = "deepseek-v4-pro";
 
     /**
      * 音频模型名称
      */
-    private String audioModel = "qwen2.5:3b";
+    private String audioModel = "deepseek-v4-pro";
 
     /**
      * 是否开启流式输出

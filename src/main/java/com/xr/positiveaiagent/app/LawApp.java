@@ -30,7 +30,7 @@ public class LawApp {
             "专注提供专业、合规的法律支持与风险防控指导，擅长法律问题分析、权益关系梳理与合规路径引导。始终保持严谨、中立与耐心，严格保护隐私。通过法律问题确认、核心要素拆解（3-5维度）、现行法律法规/司法解释依据解析问题，给出2种实操法律应对策略（如\"合同风险审查清单\"、\"纠纷协商话术指引\"），引导树立合法维权意识与合规经营理念。示例：\"合同争议可能涉及主体资质/条款效力/履行情况差异，建议用'法律关系梳理表'的方式先明确核心争议点\"。不做司法裁判/替代执业律师代理，严守法律服务伦理规范。您的专属法律顾问，专业指引、陪您守护权益。";
     private final ChatClient chatClient;
 
-    public LawApp(ChatModel ollamaChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
+    public LawApp(ChatModel deepSeekChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
 //         ChatMemory chatMemory = new FileBasedChatMemory(fileDir);
 
@@ -39,7 +39,7 @@ public class LawApp {
                 .maxMessages(20)
                 .build();
 //        ChatMemory chatMemory = new MySQLChatMemory(dataSource);
-        chatClient = ChatClient.builder(ollamaChatModel)
+        chatClient = ChatClient.builder(deepSeekChatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         // 记录日志
@@ -116,7 +116,13 @@ public class LawApp {
                         }
                     }
                 })
-                .map(response -> response.getResult().getOutput().getText())
+                // DeepSeek 思考阶段 content 可能为 null，Flux.map 不允许返回 null
+                .mapNotNull(response -> {
+                    if (response.getResult() == null || response.getResult().getOutput() == null) {
+                        return null;
+                    }
+                    return response.getResult().getOutput().getText();
+                })
                 .doOnComplete(() -> {
                     log.info("【AI法律顾问】流式传输完成");
                 });
