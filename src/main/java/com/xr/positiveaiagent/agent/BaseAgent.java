@@ -63,7 +63,11 @@ public abstract class BaseAgent {
                 currentStep = i + 1;
                 log.info("执行步骤 {}/{}", currentStep, maxSteps);
                 String stepResult = step();
-                results.add("Step " + currentStep + ": " + stepResult);
+                // 工具步骤带 Step 前缀；最终结构化正文原样下发，避免污染用户看到的清单格式
+                String result = isToolStepResult(stepResult)
+                        ? "Step " + currentStep + ": " + stepResult
+                        : stepResult;
+                results.add(result);
                 
                 // 检查是否陷入循环
                 if (isStuck()) {
@@ -126,7 +130,9 @@ public abstract class BaseAgent {
                     currentStep = i + 1;
                     log.info("执行步骤 {}/{}", currentStep, maxSteps);
                     String stepResult = step();
-                    String result = "Step " + currentStep + ": " + stepResult;
+                    String result = isToolStepResult(stepResult)
+                            ? "Step " + currentStep + ": " + stepResult
+                            : stepResult;
                     emitter.send(result);
                     
                     // 检查是否陷入循环
@@ -179,6 +185,14 @@ public abstract class BaseAgent {
      * 定义单个执行步骤
      */
     public abstract String step();
+
+    /**
+     * 是否为工具调用步骤结果（需带 Step 前缀给前端解析）
+     * 最终结构化正文（如 📖 学习路线清单）不带前缀，原样返回给用户
+     */
+    protected boolean isToolStepResult(String stepResult) {
+        return StrUtil.isNotBlank(stepResult) && stepResult.contains("工具[");
+    }
 
     /**
      * 清理资源

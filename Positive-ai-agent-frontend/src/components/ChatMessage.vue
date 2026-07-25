@@ -3,13 +3,19 @@
     <div class="message-avatar" v-if="!isUser">
       <div class="emoji-avatar">{{ aiEmoji }}</div>
     </div>
-    <div class="message-content">
-      <div class="message-header">
+    <div class="message-content" :class="{ 'structured-doc': isStructuredSearchStep }">
+      <!-- 工具步骤：左上角加粗展示「第N步：调用 xxx」 -->
+      <div v-if="isStepMessage" class="step-call-label">
+        <strong>第{{ stepOrdinal }}步：调用 <span class="step-tool-name">{{ stepToolDisplayName }}</span></strong>
+        <span class="message-time">{{ formattedTime }}</span>
+      </div>
+      <div v-else class="message-header">
         <span class="message-sender">{{ senderName }}</span>
         <span class="message-time">{{ formattedTime }}</span>
       </div>
       <div class="message-text">
-        <div v-if="isStepMessage && !hasDocumentLink && !hasImages" class="step-text" v-html="formattedStepText"></div>
+        <div v-if="isStepMessage && !hasDocumentLink && !hasImages && formattedStepText" class="step-text" :class="{ 'step-structured': stepToolRawName === 'firecrawl_search' }" v-html="formattedStepText"></div>
+        <div v-else-if="isStepMessage && !hasDocumentLink && !hasImages" class="step-text-empty"></div>
         <div v-else-if="hasDocumentLink" class="document-message">
           <div v-html="processedText"></div>
           <div class="document-action-buttons">
@@ -195,16 +201,73 @@ export default {
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     },
     isStepMessage() {
-      return !this.isUser && this.text && this.text.trim().match(/^Step \d+:\s*工具\[[\w]+\]/);
+      return !this.isUser && this.text && this.text.trim().match(/^Step \d+:\s*工具\[[\w-]+\]/);
+    },
+    stepNumber() {
+      const m = (this.text || '').match(/^Step (\d+):/);
+      return m ? parseInt(m[1], 10) : 0;
+    },
+    stepOrdinal() {
+      const n = this.stepNumber;
+      const cn = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+      if (n >= 1 && n <= 10) return cn[n];
+      if (n > 10 && n < 20) return '十' + (n % 10 === 0 ? '' : cn[n % 10]);
+      if (n >= 20 && n < 100) {
+        const tens = Math.floor(n / 10);
+        const ones = n % 10;
+        return cn[tens] + '十' + (ones === 0 ? '' : cn[ones]);
+      }
+      return String(n || '');
+    },
+    stepToolRawName() {
+      const m = (this.text || '').match(/工具\[([\w-]+)\]/);
+      return m ? m[1] : '';
+    },
+    stepToolDisplayName() {
+      const map = {
+        firecrawl_search: 'firecrawl-mcp',
+        searchWeb: 'web-search',
+        searchImage: 'searchImage',
+        generatePDF: 'generatePDF',
+        generateHtml: 'generateHtml',
+        generateHtmlWithEmbeddedPages: 'generateHtml',
+        downloadResource: 'downloadResource',
+        scrapeWeb: 'scrapeWeb',
+        doTerminate: 'doTerminate',
+        calculate: 'calculate',
+        calculateFutureDate: 'calculateFutureDate'
+      };
+      return map[this.stepToolRawName] || this.stepToolRawName;
+    },
+    isStructuredSearchStep() {
+      return this.isStepMessage && this.stepToolRawName === 'firecrawl_search';
     },
     formattedStepText() {
-      // 格式化步骤消息，将 \n 转换为 <br>，并移除多余的转义字符
+      // 正文保留结果；步骤标题已由左上角「第N步：调用 xxx」展示
       if (!this.isStepMessage) return this.text;
+
+      // 终止：只展示左上角调用名
+      if (this.stepToolRawName === 'doTerminate') {
+        return '';
+      }
+
+      let body = this.text
+        .replace(/^["']|["']$/g, '')
+        .replace(/^Step \d+:\s*工具\[[\w-]+\]结果:\s*/i, '')
+        .trim();
+
+      if (!body) return '';
+
+      // 搜索结构化 Markdown：用 marked 渲染，展示在工具名下方
+      if (this.stepToolRawName === 'firecrawl_search') {
+        try {
+          return marked.parse(body);
+        } catch (e) {
+          return body.replace(/\n/g, '<br>');
+        }
+      }
       
-      let formatted = this.text;
-      
-      // 清理开头和结尾的引号
-      formatted = formatted.replace(/^["']|["']$/g, '');
+      let formatted = body;
       
       // 先清理所有的 !() 模式（不管前后有没有\n）
       formatted = formatted.replace(/!\(\)/g, '');
@@ -232,11 +295,6 @@ export default {
       
       // 将URL转换为超链接（在高亮显示之前处理）
       formatted = formatted.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" class="step-link">$1</a>');
-      
-      // 高亮显示Step和工具名
-      formatted = formatted.replace(/(Step \d+:)/g, '<strong style="color: #3370FF;">$1</strong>');
-      formatted = formatted.replace(/(工具\[[\w]+\])/g, '<strong style="color: #9664ff;">$1</strong>');
-      formatted = formatted.replace(/(结果:)/g, '<strong>$1</strong>');
       
       // 添加段落样式，让内容更易读
       formatted = formatted.replace(/(<br><br>)/g, '<div style="margin: 8px 0;"></div>');
@@ -312,22 +370,15 @@ export default {
       processed = processed.replace(/\n\n+/g, '\n\n');
       processed = processed.trim();
       
-      // 如果是工具调用结果，提取并格式化显示
-      const stepMatch = processed.match(/(Step \d+): 工具\[([\w]+)\]结果:/);
+      // 步骤标题已在左上角展示，正文只保留结果提示
+      const stepMatch = processed.match(/Step \d+:\s*工具\[([\w-]+)\]结果:/);
       if (stepMatch) {
-        const stepNum = stepMatch[1]; // Step 1
-        const toolName = stepMatch[2]; // searchImage, doTerminate, etc.
-        
-        // 特殊处理 searchImage - 显示图片提示
+        const toolName = stepMatch[1];
         if (toolName === 'searchImage') {
-          return `<strong style="color: #3370FF;">${stepNum}:</strong> <strong style="color: #9664ff;">工具[${toolName}]</strong><strong>结果:</strong> <strong class="success-text">图片搜索成功！</strong><br>找到以下图片：`;
+          return `<strong class="success-text">图片搜索成功！</strong><br>找到以下图片：`;
         }
-        
-        // 其他工具 - 提取并显示结果内容
         const resultMatch = processed.match(/结果:\s*(.+)/s);
-        const resultText = resultMatch ? resultMatch[1].trim() : '';
-        
-        return `<strong style="color: #3370FF;">${stepNum}:</strong> <strong style="color: #9664ff;">工具[${toolName}]</strong><strong>结果:</strong> ${resultText}`;
+        return resultMatch ? resultMatch[1].trim() : '';
       }
       
       return processed;
@@ -848,6 +899,31 @@ export default {
   margin-top: 8px;
 }
 
+/* 结构化搜索结果：文档风无衬线字体（对标学习路线截图） */
+.ai-message.step-message .message-content.structured-doc {
+  background-color: #ffffff;
+  border: 1px solid #E8E8E8;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding: 16px 20px;
+  color: #1a1a1a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ai-message.step-message .message-content.structured-doc .step-call-label > strong {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.ai-message.step-message .message-content.structured-doc .step-tool-name {
+  font-family: "SF Mono", Consolas, Monaco, monospace;
+  font-weight: 700;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.35);
+}
+
 .message-content:hover {
   box-shadow: var(--shadow-medium);
   transform: translateY(-1px);
@@ -875,6 +951,37 @@ export default {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
+}
+
+/* 工具步骤左上角：第N步：调用 xxx */
+.step-call-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.step-call-label > strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1D2129;
+  letter-spacing: 0.2px;
+}
+
+.step-call-label .step-tool-name {
+  font-weight: 800;
+  color: #0F172A;
+  border-bottom: 2px solid rgba(15, 23, 42, 0.25);
+}
+
+.ai-message.step-message .step-call-label .message-time {
+  flex-shrink: 0;
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--text-secondary, #86909C);
+  font-weight: 400;
 }
 
 .message-sender {
@@ -910,6 +1017,79 @@ export default {
   box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.05);
   line-height: 1.8;
   font-size: 14px;
+}
+
+/* 搜索结构化正文：文档阅读体 */
+.step-text.step-structured {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: transparent;
+  box-shadow: none;
+  padding: 6px 0 0;
+  color: #1a1a1a;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.85;
+  letter-spacing: 0.02em;
+  white-space: normal;
+}
+
+.step-text.step-structured :deep(p) {
+  margin: 0 0 10px;
+  line-height: 1.85;
+  color: #1a1a1a;
+}
+
+.step-text.step-structured :deep(p:first-child),
+.step-text.step-structured :deep(h1),
+.step-text.step-structured :deep(h2),
+.step-text.step-structured :deep(h3) {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.step-text.step-structured :deep(strong) {
+  font-weight: 700;
+  color: #111111;
+}
+
+.step-text.step-structured :deep(hr) {
+  border: none;
+  border-top: 1px solid #E5E5E5;
+  margin: 16px 0;
+}
+
+.step-text.step-structured :deep(ol),
+.step-text.step-structured :deep(ul) {
+  padding-left: 1.5em;
+  margin: 6px 0 14px;
+  list-style-position: outside;
+}
+
+.step-text.step-structured :deep(ol) {
+  list-style-type: decimal;
+}
+
+.step-text.step-structured :deep(li) {
+  margin: 6px 0;
+  line-height: 1.85;
+  color: #1a1a1a;
+  font-weight: 400;
+}
+
+.step-text.step-structured :deep(li strong) {
+  font-weight: 700;
+}
+
+.step-text.step-structured :deep(code) {
+  font-family: "SF Mono", Consolas, Monaco, monospace;
+  font-size: 0.92em;
+  background: transparent;
+  padding: 0;
+  color: #1a1a1a;
 }
 
 /* 优化step-text内的文本显示 */

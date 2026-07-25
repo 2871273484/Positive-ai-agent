@@ -26,6 +26,9 @@ qwen:
 pexels:
   api-key: ${PEXELS_API_KEY}
 
+firecrawl:
+  api-key: ${FIRECRAWL_API_KEY}
+
 server:
   port: 0
 

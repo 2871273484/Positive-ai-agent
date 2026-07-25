@@ -17,40 +17,40 @@ public class ToolRegistration {
     @Autowired
     private ImageSearchTool imageSearchTool;
 
+    @Autowired
+    private FirecrawlSearchTool firecrawlSearchTool;
+
     @Bean
     public ToolCallbackProvider myToolCallbackProvider() {
         return MethodToolCallbackProvider.builder().toolObjects(
                         new FileOperationTool(),
-                        new BingSearchTool(),  // 必应搜索，替代百度搜索
+                        firecrawlSearchTool,  // firecrawl_search（不再使用 searchWeb）
                         new WebScrapingTool(),
                         new ResourceDownloadTool(),
                         new TerminalOperationTool(),
                         new PDFGenerationTool(),
                         new HtmlGenerationTool(),
-                        imageSearchTool,  // 图片搜索工具（需要 Pexels API KEY）
+                        imageSearchTool,
                         new DateTimeTool(),
-                        new CalculatorTool(),  // 计算器工具
+                        new CalculatorTool(),
                         new TerminateTool()
                 )
                 .build();
     }
-    /**
-     * 注册所有AI工具
-     */
+
     @Bean
     public ToolCallback[] allTools() {
-        // 实例化所有工具
         return ToolCallbacks.from(
                 new FileOperationTool(),
-                new BingSearchTool(),  // 必应搜索，替代百度搜索
+                firecrawlSearchTool,  // firecrawl_search（不再使用 searchWeb）
                 new WebScrapingTool(),
                 new ResourceDownloadTool(),
                 new TerminalOperationTool(),
                 new PDFGenerationTool(),
                 new HtmlGenerationTool(),
-                imageSearchTool,  // 图片搜索工具（需要 Pexels API KEY）
+                imageSearchTool,
                 new DateTimeTool(),
-                new CalculatorTool(),  // 计算器工具
+                new CalculatorTool(),
                 new TerminateTool()
         );
     }

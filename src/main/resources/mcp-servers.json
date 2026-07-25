@@ -10,6 +10,16 @@
         "AMAP_MAPS_API_KEY": "xxx"
       }
     },
+    "firecrawl": {
+      "command": "npx.cmd",
+      "args": [
+        "-y",
+        "firecrawl-mcp"
+      ],
+      "env": {
+        "FIRECRAWL_API_KEY": "${FIRECRAWL_API_KEY}"
+      }
+    },
     "positive-image-search-mcp-server": {
       "command": "java",
       "args": [

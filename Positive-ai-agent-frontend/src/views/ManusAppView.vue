@@ -281,25 +281,10 @@ export default {
     };
     
     const parseSteps = (text) => {
-      const stepPattern = /Step \d+: 工具\[\w+\].*?(?=Step \d+:|$)/gs;
-      let matches;
-      try {
-        matches = Array.from(text.matchAll(stepPattern));
-      } catch (e) {
-        console.error('正则匹配错误:', e);
-        return [text];
-      }
-      if (matches.length === 0) {
-        if (text.includes('Step') && text.includes('工具[')) {
-          return [text];
-        }
-        if (text.trim()) {
-          return [text];
-        }
-        return [];
-      }
-      const steps = matches.map(match => match[0].trim());
-      return steps;
+      // 按 Step N: 工具[...] 拆分；多行结构化正文留在该步内
+      if (!text || !text.trim()) return [];
+      const parts = text.split(/(?=Step \d+:\s*工具\[)/);
+      return parts.map(p => p.trim()).filter(Boolean);
     };
     
     const sendMessage = async (message, options = {}) => {
@@ -352,7 +337,7 @@ export default {
       const eventSource = await connectToManusChat(
         messageToSend,
         (data) => {
-          accumulatedResponse += data;
+          accumulatedResponse += (accumulatedResponse ? '\n\n' : '') + data;
           const steps = parseSteps(accumulatedResponse);
           
           if (steps.length > currentSteps.value.length) {
