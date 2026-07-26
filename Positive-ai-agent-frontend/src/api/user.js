@@ -98,4 +98,9 @@ export const getUserListPage = (data) => {
   return request.post('/user/list/page/vo', data)
 }
 
+// 管理员 - 分页查询用户 Token 用量
+export const getTokenUsageListPage = (params) => {
+  return request.get('/token-usage/list/page', { params })
+}
+
 export default request

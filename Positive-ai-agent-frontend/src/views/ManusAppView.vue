@@ -87,7 +87,7 @@
         
         <div v-if="isLoading" class="typing-indicator">
           <a-spin dot />
-          <span>Positive超级智能体正在回复...</span>
+          <span>{{ loadingHint || 'Positive超级智能体正在回复...' }}</span>
         </div>
       </div>
       
@@ -128,6 +128,7 @@ import AppTopNav from '@/components/AppTopNav.vue';
 import SidebarWeatherEffect from '@/components/SidebarWeatherEffect.vue';
 import { connectToManusChat, assertSession } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
+import { createChatHistoryStore } from '@/utils/chatHistoryStore';
 import { IconRobot, IconDelete } from '@arco-design/web-vue/es/icon';
 import { Modal } from '@arco-design/web-vue';
 
@@ -146,6 +147,7 @@ export default {
     const currentEventSource = ref(null);
     const inputValue = ref('');
     const isLoading = ref(false);
+    const loadingHint = ref('');
     const messages = ref([]);
     const currentSteps = ref([]);
     const showQuickPrompts = ref(true);
@@ -219,29 +221,29 @@ export default {
     }, 60000);
     
     chatId.value = getOrCreateChatId('manus_app_chat_id');
-    
+
+    const historyStore = createChatHistoryStore({
+      chatIdRef: chatId,
+      messagesRef: messages,
+      appType: 'manus'
+    });
+
     const loadMessages = () => {
-      const savedMessages = localStorage.getItem(`chat_messages_${chatId.value}`);
-      if (savedMessages) {
-        messages.value = JSON.parse(savedMessages);
-        // 如果有历史消息，隐藏快捷按钮
-        if (messages.value.length > 0) {
-          showQuickPrompts.value = false;
-        }
+      historyStore.loadMessages();
+      if (messages.value.length > 0) {
+        showQuickPrompts.value = false;
       }
     };
-    
+
     const saveMessages = () => {
-      localStorage.setItem(`chat_messages_${chatId.value}`, JSON.stringify(messages.value));
+      historyStore.saveMessages();
     };
-    
+
     loadMessages();
-    
+
     const clearMessages = () => {
-      if (window.confirm('你确定要清除所有聊天记录吗？此操作不可恢复。')) {
-        messages.value = [];
-        localStorage.removeItem(`chat_messages_${chatId.value}`);
-        // 清除对话历史后显示快捷按钮
+      if (window.confirm('确定清除页面上的聊天记录吗？仅清空当前页面展示，数据库中的历史不会删除。')) {
+        historyStore.clearMessagesLocalOnly();
         showQuickPrompts.value = true;
       }
     };
@@ -326,6 +328,7 @@ export default {
       }
       
       isLoading.value = true;
+      loadingHint.value = '任务已开始，正在等待结果返回…';
       
       if (currentEventSource.value) {
         currentEventSource.value.close();
@@ -337,6 +340,14 @@ export default {
       const eventSource = await connectToManusChat(
         messageToSend,
         (data) => {
+          if (data === '__HEARTBEAT__') {
+            return;
+          }
+          if (typeof data === 'string' && data.startsWith('__PROGRESS__')) {
+            loadingHint.value = data.replace('__PROGRESS__', '');
+            return;
+          }
+
           accumulatedResponse += (accumulatedResponse ? '\n\n' : '') + data;
           const steps = parseSteps(accumulatedResponse);
           
@@ -350,6 +361,7 @@ export default {
               messages.value.push(stepMessage);
             }
             currentSteps.value = steps;
+            loadingHint.value = '已收到部分结果，继续等待后续步骤…';
           } else if (steps.length > 0) {
             const lastStepIndex = messages.value.findIndex(
               msg => !msg.isUser && msg.content.includes(currentSteps.value[currentSteps.value.length - 1].substring(0, 20))
@@ -362,18 +374,28 @@ export default {
           saveMessages();
         },
         (error) => {
+          // 正常结束：后端 complete 后 EventSource 也会回调 onerror
+          if (error && error.normal) {
+            isLoading.value = false;
+            loadingHint.value = '';
+            return;
+          }
           console.error('SSE连接错误:', error);
           isLoading.value = false;
-        }
+          loadingHint.value = '';
+        },
+        chatId.value
       );
 
       if (!eventSource) {
         isLoading.value = false;
+        loadingHint.value = '';
         return;
       }
       
       eventSource.addEventListener('done', () => {
         isLoading.value = false;
+        loadingHint.value = '';
         eventSource.close();
       });
       
@@ -430,6 +452,7 @@ export default {
       chatId,
       inputValue,
       isLoading,
+      loadingHint,
       messages,
       showQuickPrompts,
       userName,

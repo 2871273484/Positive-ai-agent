@@ -4,8 +4,9 @@
     <div class="top-nav">
       <div class="nav-left">
         <span class="logo" @click="$router.push('/home')" style="cursor: pointer;">🤖 Positive AI</span>
-        <a-menu mode="horizontal" :selectedKeys="['user']">
+        <a-menu mode="horizontal" :selectedKeys="[activeMenu]" @click="onMenuClick">
           <a-menu-item key="user">用户管理</a-menu-item>
+          <a-menu-item key="token">Token 详情</a-menu-item>
         </a-menu>
       </div>
       <div class="nav-right">
@@ -26,8 +27,8 @@
       </div>
     </div>
 
-    <!-- 主内容 -->
-    <div class="main-content">
+    <!-- 主内容：用户管理 -->
+    <div class="main-content" v-show="activeMenu === 'user'">
       <!-- 搜索区域 -->
       <div class="search-area">
         <a-form layout="inline" :model="searchForm" @finish="handleSearch">
@@ -94,6 +95,52 @@
       </a-table>
     </div>
 
+    <!-- 主内容：Token 详情 -->
+    <div class="main-content" v-show="activeMenu === 'token'">
+      <div class="search-area">
+        <a-form layout="inline" :model="tokenSearchForm" @finish="handleTokenSearch">
+          <a-form-item label="用户名">
+            <a-input v-model:value="tokenSearchForm.userName" placeholder="输入用户名" allowClear />
+          </a-form-item>
+          <a-form-item>
+            <a-button type="primary" html-type="submit">搜索</a-button>
+            <a-button style="margin-left: 8px" @click="handleTokenReset">重置</a-button>
+          </a-form-item>
+        </a-form>
+      </div>
+
+      <a-table
+          :columns="tokenColumns"
+          :data-source="tokenList"
+          :loading="tokenLoading"
+          :pagination="tokenPagination"
+          :scroll="{ x: 1200, y: 600 }"
+          @change="handleTokenTableChange"
+          rowKey="id"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'inputTokens'">
+            <span class="token-num">{{ formatToken(record.inputTokens) }}</span>
+          </template>
+          <template v-if="column.key === 'outputTokens'">
+            <span class="token-num">{{ formatToken(record.outputTokens) }}</span>
+          </template>
+          <template v-if="column.key === 'totalTokens'">
+            <span class="token-total">{{ formatToken(record.totalTokens) }}</span>
+          </template>
+          <template v-if="column.key === 'callCount'">
+            {{ record.callCount ?? 0 }}
+          </template>
+          <template v-if="column.key === 'createTime'">
+            {{ record.createTime ? dayjs(record.createTime).format('YYYY-MM-DD HH:mm:ss') : '-' }}
+          </template>
+          <template v-if="column.key === 'updateTime'">
+            {{ record.updateTime ? dayjs(record.updateTime).format('YYYY-MM-DD HH:mm:ss') : '-' }}
+          </template>
+        </template>
+      </a-table>
+    </div>
+
     <!-- 个人信息弹窗 -->
     <a-modal v-model:open="showProfile" title="个人信息" @ok="handleUpdateSelf" okText="保存" cancelText="取消">
       <a-form layout="vertical" v-if="userInfo">
@@ -144,16 +191,31 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import dayjs from 'dayjs'
-import { getUserListPage, deleteUser, updateUser, userLogout, getCurrentUser } from '@/api/user'
+import { getUserListPage, deleteUser, updateUser, userLogout, getCurrentUser, getTokenUsageListPage } from '@/api/user'
 import activityMonitor from '@/utils/activityMonitor'
 
 const router = useRouter()
+const activeMenu = ref('user')
 const loading = ref(false)
 const userList = ref([])
 const userInfo = ref(null)
 const showProfile = ref(false)
 const showEdit = ref(false)
 const deleteLoading = reactive({})
+
+const tokenLoading = ref(false)
+const tokenList = ref([])
+const tokenSearchForm = reactive({
+  userName: ''
+})
+const tokenPagination = reactive({
+  current: 1,
+  pageSize: 20,
+  total: 0,
+  showSizeChanger: true,
+  pageSizeOptions: ['10', '20', '50', '100'],
+  showTotal: (total) => `共 ${total} 条`
+})
 
 const searchForm = reactive({
   userAccount: '',
@@ -196,6 +258,28 @@ const columns = [
   { title: '操作', key: 'action', width: 200, fixed: 'right' }
 ]
 
+const tokenColumns = [
+  { title: '用户ID', dataIndex: 'userId', key: 'userId', width: 200, ellipsis: true },
+  { title: '用户名', dataIndex: 'userName', key: 'userName', width: 120 },
+  { title: '输入 Tokens', dataIndex: 'inputTokens', key: 'inputTokens', width: 130 },
+  { title: '输出 Tokens', dataIndex: 'outputTokens', key: 'outputTokens', width: 130 },
+  { title: '总 Tokens', dataIndex: 'totalTokens', key: 'totalTokens', width: 130 },
+  { title: '调用次数', dataIndex: 'callCount', key: 'callCount', width: 100 },
+  { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 170 },
+  { title: '更新时间', dataIndex: 'updateTime', key: 'updateTime', width: 170 }
+]
+
+const formatToken = (n) => Number(n || 0).toLocaleString('zh-CN')
+
+const onMenuClick = ({ key }) => {
+  activeMenu.value = key
+  if (key === 'token') {
+    fetchTokenList()
+  } else if (key === 'user') {
+    fetchUserList()
+  }
+}
+
 const fetchUserList = async () => {
   loading.value = true
   try {
@@ -229,6 +313,40 @@ const handleTableChange = (pag) => {
   pagination.current = pag.current
   pagination.pageSize = pag.pageSize
   fetchUserList()
+}
+
+const fetchTokenList = async () => {
+  tokenLoading.value = true
+  try {
+    const res = await getTokenUsageListPage({
+      current: tokenPagination.current,
+      pageSize: tokenPagination.pageSize,
+      userName: tokenSearchForm.userName || undefined
+    })
+    tokenList.value = res.data?.records || []
+    tokenPagination.total = res.data?.total || 0
+  } catch (error) {
+    message.error(error.message || '获取 Token 详情失败')
+  } finally {
+    tokenLoading.value = false
+  }
+}
+
+const handleTokenSearch = () => {
+  tokenPagination.current = 1
+  fetchTokenList()
+}
+
+const handleTokenReset = () => {
+  tokenSearchForm.userName = ''
+  tokenPagination.current = 1
+  fetchTokenList()
+}
+
+const handleTokenTableChange = (pag) => {
+  tokenPagination.current = pag.current
+  tokenPagination.pageSize = pag.pageSize
+  fetchTokenList()
 }
 
 const handleDelete = (record) => {
@@ -501,5 +619,26 @@ onMounted(() => {
 :deep(.ant-table-body) {
   scrollbar-width: thin;
   scrollbar-color: #d9d9d9 #f8f8f8;
+}
+
+.token-num {
+  font-variant-numeric: tabular-nums;
+  color: #1d2129;
+}
+
+.token-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #165dff;
+}
+
+.conv-id {
+  display: inline-block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #86909c;
+  font-size: 12px;
 }
 </style>

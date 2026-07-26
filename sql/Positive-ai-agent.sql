@@ -4,6 +4,7 @@ CREATE DATABASE IF NOT EXISTS positive_ai_agent CHARACTER SET utf8mb4 COLLATE ut
 -- 创建对话记忆表
 CREATE TABLE IF NOT EXISTS chatmemory (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL COMMENT '关联 user.id',
     conversation_id VARCHAR(255) NOT NULL,
     message_order INT NOT NULL,
     message_type VARCHAR(50) NOT NULL,
@@ -12,7 +13,9 @@ CREATE TABLE IF NOT EXISTS chatmemory (
     create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     is_delete BOOLEAN DEFAULT 0,
+    INDEX idx_user_id (user_id),
     INDEX idx_conversation_id (conversation_id),
+    INDEX idx_user_conversation (user_id, conversation_id),
     INDEX idx_conversation_order (conversation_id, message_order),
     INDEX idx_is_delete (is_delete)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -36,3 +39,26 @@ create table if not exists user
     UNIQUE KEY uk_userAccount (userAccount),
     INDEX idx_userName (userName)
     ) comment '用户' collate = utf8mb4_unicode_ci;
+
+-- 用户 Token 用量统计表（关联 user、chatmemory）
+CREATE TABLE IF NOT EXISTS user_token_usage
+(
+    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id          BIGINT                                 NOT NULL COMMENT '关联 user.id',
+    user_name        VARCHAR(256)                           NOT NULL COMMENT '用户名(必填)',
+    conversation_id  VARCHAR(255)                           NULL COMMENT '关联 chatmemory.conversation_id',
+    input_tokens     BIGINT       DEFAULT 0                 NOT NULL COMMENT '累计输入 tokens',
+    output_tokens    BIGINT       DEFAULT 0                 NOT NULL COMMENT '累计输出 tokens',
+    total_tokens     BIGINT       DEFAULT 0                 NOT NULL COMMENT '累计总 tokens',
+    call_count       INT          DEFAULT 0                 NOT NULL COMMENT '调用次数',
+    create_time      TIMESTAMP    DEFAULT CURRENT_TIMESTAMP NULL,
+    update_time      TIMESTAMP    DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+    is_delete        TINYINT(1)   DEFAULT 0                 NULL,
+    UNIQUE KEY uk_user_id (user_id),
+    KEY idx_user_name (user_name),
+    KEY idx_conversation_id (conversation_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '用户对话 Token 累计用量';
+

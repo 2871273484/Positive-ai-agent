@@ -14,6 +14,12 @@ import java.util.List;
 public interface ChatMemoryMapper extends BaseMapper<ChatMemory> {
 
     /**
+     * 获取最大消息序号（按用户 + 会话）
+     */
+    @Select("SELECT MAX(message_order) FROM chatmemory WHERE user_id = #{userId} AND conversation_id = #{conversationId} AND is_delete = 0")
+    Integer getMaxOrderByUser(@Param("userId") Long userId, @Param("conversationId") String conversationId);
+
+    /**
      * 获取最大消息序号
      */
     @Select("SELECT MAX(message_order) FROM chatmemory WHERE conversation_id = #{conversationId} AND is_delete = 0")

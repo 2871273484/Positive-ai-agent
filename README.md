@@ -20,9 +20,10 @@
 | **图片搜索** | Pexels API，聊天内展示图片 |
 | **PDF / HTML 生成** | 生成文档并提供在线查看 / 下载 |
 | **用户与权限** | 注册登录、Session、普通用户 / 管理员 |
-| **用户管理后台** | 管理员增删改查用户 |
+| **用户管理后台** | 管理员增删改查用户、查看 Token 用量详情 |
+| **Token 用量统计** | 按用户累计输入 / 输出 / 总 Tokens 与调用次数 |
 | **内容安全** | 违禁词顾问拦截 |
-| **对话记忆** | 会话内短期记忆（可扩展文件 / MySQL） |
+| **对话记忆** | 会话短期记忆 + 按用户持久化到 `chatmemory` 表 |
 | **RAG 能力** | 文档加载、查询改写、向量库（架构已具备，默认未全开） |
 | **文件服务** | PDF / HTML / 通用文件列表与下载 |
 | **API 文档** | Knife4j / Swagger |
@@ -35,7 +36,7 @@
 
 - Java **21**、Spring Boot **3.4.5**
 - Spring AI **1.1.x**（当前主模型：**DeepSeek** `deepseek-v4-pro`）
-- MySQL + MyBatis-Plus（用户、可选聊天记忆）
+- MySQL + MyBatis-Plus（用户、聊天记忆、Token 用量）
 - 可选：PostgreSQL + PGVector（向量检索）
 - Hutool、jsoup、iText（PDF）等
 
@@ -77,7 +78,10 @@ Positive-ai-agent/
 │   └── prohibited-words.txt
 ├── Positive-ai-agent-frontend/ # Vue 前端
 ├── Positive-image-search-mcp-server/  # 可选 MCP 图片搜索服务
-├── sql/Positive-ai-agent.sql   # 数据库脚本
+├── sql/
+│   ├── Positive-ai-agent.sql              # 全量建库脚本
+│   ├── alter_chatmemory_add_user_id.sql   # chatmemory 增加 user_id
+│   └── create_user_token_usage.sql        # 用户 Token 用量表
 ├── tmp/                    # 运行时 PDF/HTML/下载文件目录
 └── pom.xml
 ```
@@ -109,6 +113,8 @@ Positive-ai-agent/
 
 - 同步对话 / **SSE 流式**对话
 - 按 `chatId` 会话记忆
+- 登录用户对话写入 `chatmemory`（关联 `user_id`）；前端「清空」只清本地 UI，不删库
+- 每次 LLM 调用累计写入 `user_token_usage`
 - 日志顾问、违禁词过滤
 - 登录态校验（编程助手接口可不强制登录，前端仍可走登录引导）
 
@@ -136,21 +142,44 @@ Positive-ai-agent/
 - Session Cookie（本地配置约 24 小时）
 - 角色：`user`、`admin`
 - 管理员：用户分页、新增、更新、删除（`/user-manage`）
+- 管理员 **Token 详情**：按用户名搜索，查看输入 / 输出 / 总 Tokens、调用次数、创建与更新时间（`GET /api/token-usage/list/page`）
 - 前端未登录使用核心能力时会提示跳转登录
 
-### 5. 文件与产物
+### 5. 聊天持久化与 Token 统计
+
+**聊天记录（`chatmemory`）**
+
+- 字段含 `conversation_id`、`message_type`、`messages`、`user_id` 等
+- 接口：`POST /api/chat-memory/append`、`POST /api/chat-memory/update-last`
+- 各应用页在发送 / 流式完成后按当前登录用户落库
+
+**Token 用量（`user_token_usage`）**
+
+- 每用户一行（`uk_user_id`），累加 `input_tokens` / `output_tokens` / `total_tokens` / `call_count`
+- 领域助手与 Manus（含工具思考与结构化搜索）调用时自动更新
+- SQL：`sql/create_user_token_usage.sql`（已并入全量脚本）
+
+已有库升级可执行：
+
+```bash
+mysql -u root -p positive_ai_agent < sql/alter_chatmemory_add_user_id.sql
+mysql -u root -p positive_ai_agent < sql/create_user_token_usage.sql
+```
+
+### 6. 文件与产物
 
 - PDF：`/api/files/pdf/list`、`/api/files/pdf/{filename}`
 - HTML：`/api/files/html/list`、`/api/files/html/{filename}`
 - 通用文件：`/api/files/file/...`
 - 磁盘目录：项目下 `tmp/`（pdf、html、download 等）
 
-### 6. 对话记忆与 RAG
+### 7. 对话记忆与 RAG
 
-**记忆（可选实现）**
+**记忆**
 
-- 默认：应用内窗口记忆（约 20 条）
-- 可选：文件 Kryo 记忆、MySQL / MyBatis-Plus 记忆
+- 运行时：应用内窗口记忆（约 20 条）
+- 持久化：登录用户消息写入 MySQL `chatmemory`（见上文 §5）
+- 另有文件 Kryo / MyBatis-Plus 等可选实现
 
 **RAG（架构已具备）**
 
@@ -158,12 +187,12 @@ Positive-ai-agent/
 - 内存向量库 / PGVector / 云端顾问等配置类
 - 默认运行配置中多数 RAG Bean **未全部启用**，可按需打开
 
-### 7. 其他接口
+### 8. 其他接口
 
 - **Qwen 风格 API**：`/api/qwen`（文本 / 流式 / 图 / 音视频等路径；当前实现可对接 DeepSeek 配置）
 - **API 文档**：`http://localhost:8080/api/swagger-ui.html`（Knife4j 中文）
 
-### 8. MCP（可选）
+### 9. MCP（可选）
 
 `mcp-servers.json` 中预置：
 
@@ -200,7 +229,12 @@ git checkout UAT
 ### 2. 数据库
 
 ```bash
+# 新库：全量脚本（含 chatmemory.user_id、user_token_usage）
 mysql -u root -p < sql/Positive-ai-agent.sql
+
+# 已有库：按需执行增量脚本
+# mysql -u root -p positive_ai_agent < sql/alter_chatmemory_add_user_id.sql
+# mysql -u root -p positive_ai_agent < sql/create_user_token_usage.sql
 ```
 
 ### 3. 本地配置（勿提交密钥）
@@ -278,7 +312,7 @@ npm run preview
 | `/health` | 健康助手 |
 | `/law` | 法律顾问 |
 | `/programming` | 编程助手 |
-| `/user-manage` | 用户管理（管理员） |
+| `/user-manage` | 用户管理 / Token 详情（管理员） |
 
 ---
 

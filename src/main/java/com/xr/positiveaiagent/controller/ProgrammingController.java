@@ -1,7 +1,10 @@
 package com.xr.positiveaiagent.controller;
 
 import com.xr.positiveaiagent.app.AccompanyApp;
+import com.xr.positiveaiagent.model.entity.User;
+import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,60 +21,39 @@ public class ProgrammingController {
     @Resource
     private AccompanyApp accompanyApp;
 
+    @Resource
+    private UserService userService;
 
+    private User tryLoginUser(HttpServletRequest request) {
+        try {
+            return userService.getLoginUser(request);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
-    /**
-     * 同步调用 AI 编程助手应用
-     *
-     * @param message
-     * @param chatId
-     * @return
-     */
     @GetMapping("/chat/sync")
-    public String doChatWithLoveAppSync(String message, String chatId) {
-        return accompanyApp.doChat(message, chatId);
+    public String doChatWithLoveAppSync(String message, String chatId, HttpServletRequest request) {
+        return accompanyApp.doChat(message, chatId, tryLoginUser(request));
     }
 
-    /**
-     * SSE 流式调用 AI 编程助手应用
-     *
-     * @param message
-     * @param chatId
-     * @return
-     */
     @GetMapping(value = "/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithLoveAppSSE(String message, String chatId) {
-        return accompanyApp.doChatByStream(message, chatId);
+    public Flux<String> doChatWithLoveAppSSE(String message, String chatId, HttpServletRequest request) {
+        return accompanyApp.doChatByStream(message, chatId, tryLoginUser(request));
     }
 
-    /**
-     * SSE 流式调用 AI 编程助手应用
-     *
-     * @param message
-     * @param chatId
-     * @return
-     */
     @GetMapping(value = "/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId) {
-        return accompanyApp.doChatByStream(message, chatId)
+    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId, HttpServletRequest request) {
+        return accompanyApp.doChatByStream(message, chatId, tryLoginUser(request))
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
                         .build());
     }
 
-    /**
-     * SSE 流式调用 AI 编程助手应用
-     *
-     * @param message
-     * @param chatId
-     * @return
-     */
     @GetMapping(value = "/chat/sse_emitter")
-    public SseEmitter doChatWithLoveAppServerSseEmitter(String message, String chatId) {
-        // 创建一个超时时间较长的 SseEmitter
-        SseEmitter sseEmitter = new SseEmitter(180000L); // 3 分钟超时
-        // 获取 Flux 响应式数据流并且直接通过订阅推送给 SseEmitter
-        accompanyApp.doChatByStream(message, chatId)
+    public SseEmitter doChatWithLoveAppServerSseEmitter(String message, String chatId, HttpServletRequest request) {
+        SseEmitter sseEmitter = new SseEmitter(180000L);
+        accompanyApp.doChatByStream(message, chatId, tryLoginUser(request))
                 .subscribe(chunk -> {
                     try {
                         sseEmitter.send(chunk);
@@ -79,8 +61,6 @@ public class ProgrammingController {
                         sseEmitter.completeWithError(e);
                     }
                 }, sseEmitter::completeWithError, sseEmitter::complete);
-        // 返回
         return sseEmitter;
     }
-
 }

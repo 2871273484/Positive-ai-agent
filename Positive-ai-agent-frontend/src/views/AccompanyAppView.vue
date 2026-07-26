@@ -163,6 +163,7 @@ import AppTopNav from '@/components/AppTopNav.vue';
 import SidebarWeatherEffect from '@/components/SidebarWeatherEffect.vue';
 import { connectToAccompanyAppSse, assertSession } from '@/api/api.js';
 import { getOrCreateChatId } from '@/utils/uuid';
+import { createChatHistoryStore } from '@/utils/chatHistoryStore';
 import { IconHeart, IconDelete } from '@arco-design/web-vue/es/icon';
 import { Modal } from '@arco-design/web-vue';
 
@@ -252,36 +253,33 @@ export default {
       greeting.value = getGreeting();
     }, 60000);
     
-    // 获取或创建聊天 ID
     chatId.value = getOrCreateChatId('accompany_app_chat_id');
-    
-    // 从localStorage加载历史消息
+
+    const historyStore = createChatHistoryStore({
+      chatIdRef: chatId,
+      messagesRef: messages,
+      appType: 'accompany'
+    });
+
     const loadMessages = () => {
-      const savedMessages = localStorage.getItem(`chat_messages_${chatId.value}`);
-      if (savedMessages) {
-        messages.value = JSON.parse(savedMessages);
-        if (messages.value.length > 0) {
-          showQuickPrompts.value = false;
-        }
+      historyStore.loadMessages();
+      if (messages.value.length > 0) {
+        showQuickPrompts.value = false;
       }
     };
-    
-    // 保存消息到localStorage
+
     const saveMessages = () => {
-      localStorage.setItem(`chat_messages_${chatId.value}`, JSON.stringify(messages.value));
+      historyStore.saveMessages();
     };
-    
-    // 加载消息历史
+
     loadMessages();
-    
+
     const clearMessages = () => {
-      if (window.confirm('你确定要清除所有聊天记录吗？此操作不可恢复。')) {
-        // 停止所有朗读
+      if (window.confirm('确定清除页面上的聊天记录吗？仅清空当前页面展示，数据库中的历史不会删除。')) {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
         }
-        messages.value = [];
-        localStorage.removeItem(`chat_messages_${chatId.value}`);
+        historyStore.clearMessagesLocalOnly();
         showQuickPrompts.value = true;
       }
     };

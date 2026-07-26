@@ -14,6 +14,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.xr.positiveaiagent.tools.WebSearchTool.resetSearchCallCount;
 
@@ -107,78 +112,168 @@ public abstract class BaseAgent {
 
     /**
      * 运行代理(流式输出)
+     * 长时间步骤期间发送心跳，避免前端 EventSource 因无数据而断开
      */
     public SseEmitter runStream(String userPrompt) {
-        SseEmitter emitter = new SseEmitter(300000L); // 5分钟超时
-        
+        // 最长等待 15 分钟，确保搜索+结构化+PDF 能完整返回
+        SseEmitter emitter = new SseEmitter(900_000L);
+        AtomicBoolean streamAlive = new AtomicBoolean(true);
+        ScheduledExecutorService heartbeatExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "manus-sse-heartbeat");
+            t.setDaemon(true);
+            return t;
+        });
+
+        ScheduledFuture<?> heartbeatFuture = heartbeatExecutor.scheduleAtFixedRate(() -> {
+            if (!streamAlive.get() || state == AgentState.FINISHED || state == AgentState.ERROR) {
+                return;
+            }
+            try {
+                // 必须推真实 data，EventSourcePolyfill 靠消息刷新心跳计时
+                emitter.send("__HEARTBEAT__");
+            } catch (Exception e) {
+                streamAlive.set(false);
+                log.debug("SSE心跳发送失败: {}", e.getMessage());
+            }
+        }, 10, 15, TimeUnit.SECONDS);
+
         CompletableFuture.runAsync(() -> {
             try {
-                // 校验
                 if (state != AgentState.IDLE || StrUtil.isBlank(userPrompt)) {
                     String error = "错误: " + (state != AgentState.IDLE ? "无法从状态运行: " + state : "空提示词");
-                    emitter.send(error);
-                    emitter.complete();
+                    safeSend(emitter, streamAlive, error);
+                    completeEmitter(emitter, streamAlive);
                     return;
                 }
-                
-                // 执行
+
                 state = AgentState.RUNNING;
                 messageList.add(new UserMessage(userPrompt));
-                
-                // 步骤循环
-                for (int i = 0; i < maxSteps && state != AgentState.FINISHED; i++) {
+                safeSend(emitter, streamAlive, "__PROGRESS__任务已开始，正在思考并调用工具，请稍候…");
+
+                for (int i = 0; i < maxSteps && state != AgentState.FINISHED && streamAlive.get(); i++) {
                     currentStep = i + 1;
                     log.info("执行步骤 {}/{}", currentStep, maxSteps);
+                    safeSend(emitter, streamAlive, "__PROGRESS__正在执行第 " + currentStep + " 步，请等待结果返回…");
+
                     String stepResult = step();
+                    if (!streamAlive.get()) {
+                        log.warn("SSE连接已断开，停止后续步骤");
+                        break;
+                    }
+
                     String result = isToolStepResult(stepResult)
                             ? "Step " + currentStep + ": " + stepResult
                             : stepResult;
-                    emitter.send(result);
-                    
-                    // 检查是否陷入循环
+                    safeSend(emitter, streamAlive, result);
+
                     if (isStuck()) {
                         handleStuckState();
-                        emitter.send("检测到可能的循环，已添加额外提示以避免重复");
+                        safeSend(emitter, streamAlive, "检测到可能的循环，已添加额外提示以避免重复");
                     }
                 }
-                
-                // 检查终止条件
-                if (currentStep >= maxSteps) {
+
+                if (currentStep >= maxSteps && state != AgentState.FINISHED) {
                     state = AgentState.FINISHED;
-                    emitter.send("执行结束: 达到最大步骤 (" + maxSteps + ")");
+                    safeSend(emitter, streamAlive, "执行结束: 达到最大步骤 (" + maxSteps + ")");
                 }
-                
-                emitter.complete();
+
+                if (state == AgentState.RUNNING) {
+                    state = AgentState.FINISHED;
+                }
+                completeEmitter(emitter, streamAlive);
             } catch (Exception e) {
                 state = AgentState.ERROR;
-                log.error("执行错误", e);
-                try {
-                    emitter.send("执行错误: " + e.getMessage());
-                    emitter.complete();
-                } catch (IOException ex) {
-                    emitter.completeWithError(ex);
+                if (isClientAbort(e)) {
+                    log.warn("SSE客户端已断开，停止推送: {}", e.getMessage());
+                    streamAlive.set(false);
+                    try {
+                        emitter.complete();
+                    } catch (Exception ignored) {
+                        // ignore
+                    }
+                } else {
+                    log.error("执行错误", e);
+                    try {
+                        safeSend(emitter, streamAlive, "执行错误: " + e.getMessage());
+                        completeEmitter(emitter, streamAlive);
+                    } catch (Exception ex) {
+                        emitter.completeWithError(ex);
+                    }
                 }
             } finally {
+                streamAlive.set(false);
+                heartbeatFuture.cancel(true);
+                heartbeatExecutor.shutdownNow();
                 cleanup();
             }
         });
 
-        // 事件处理
         emitter.onTimeout(() -> {
+            streamAlive.set(false);
             state = AgentState.ERROR;
+            heartbeatFuture.cancel(true);
+            heartbeatExecutor.shutdownNow();
             cleanup();
             log.warn("SSE连接超时");
         });
-        
+
         emitter.onCompletion(() -> {
+            streamAlive.set(false);
             if (state == AgentState.RUNNING) {
                 state = AgentState.FINISHED;
             }
+            heartbeatFuture.cancel(true);
+            heartbeatExecutor.shutdownNow();
             cleanup();
             log.info("SSE连接完成");
         });
-        
+
+        emitter.onError(ex -> {
+            streamAlive.set(false);
+            heartbeatFuture.cancel(true);
+            heartbeatExecutor.shutdownNow();
+            log.warn("SSE连接异常: {}", ex.getMessage());
+        });
+
         return emitter;
+    }
+
+    private void safeSend(SseEmitter emitter, AtomicBoolean streamAlive, Object data) throws IOException {
+        if (!streamAlive.get()) {
+            throw new IOException("SSE连接已关闭");
+        }
+        try {
+            emitter.send(data);
+        } catch (IOException | IllegalStateException e) {
+            streamAlive.set(false);
+            throw e;
+        }
+    }
+
+    private void completeEmitter(SseEmitter emitter, AtomicBoolean streamAlive) {
+        streamAlive.set(false);
+        try {
+            emitter.complete();
+        } catch (Exception e) {
+            log.debug("SSE complete 忽略: {}", e.getMessage());
+        }
+    }
+
+    private boolean isClientAbort(Throwable e) {
+        Throwable cur = e;
+        while (cur != null) {
+            String name = cur.getClass().getName();
+            String msg = cur.getMessage() == null ? "" : cur.getMessage();
+            if (name.contains("ClientAbortException")
+                    || name.contains("AsyncRequestNotUsableException")
+                    || msg.contains("中止了一个已建立的连接")
+                    || msg.contains("Broken pipe")
+                    || msg.contains("Connection reset")) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
     }
 
     /**

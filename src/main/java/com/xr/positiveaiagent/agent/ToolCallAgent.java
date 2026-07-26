@@ -3,6 +3,8 @@ package com.xr.positiveaiagent.agent;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xr.positiveaiagent.agent.model.AgentState;
+import com.xr.positiveaiagent.model.entity.User;
+import com.xr.positiveaiagent.service.UserTokenUsageService;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +40,15 @@ public class ToolCallAgent extends ReActAgent {
     private static final int MAX_NO_TOOL_CALLS = 3;
     /** 无工具调用时，把模型正文回传给前端（用于搜索后的分类总结） */
     private String pendingAssistantText = "";
+
+    /** 登录用户（Token 统计关联 user） */
+    private User loginUser;
+
+    /** 会话 ID（关联 chatmemory.conversation_id） */
+    private String conversationId;
+
+    /** Token 累计服务（可选注入） */
+    private UserTokenUsageService userTokenUsageService;
 
     public ToolCallAgent(ToolCallback[] availableTools) {
         super();
@@ -78,6 +89,7 @@ public class ToolCallAgent extends ReActAgent {
             String result = assistantMessage.getText();
             log.info("{}的思考: {}", getName(), result);
             log.info("{}选择了{}个工具", getName(), toolCallList.size());
+            recordTokenUsage(chatResponse);
 
             if (toolCallList.size() > 0) {
                 // 重置计数器
@@ -234,10 +246,15 @@ public class ToolCallAgent extends ReActAgent {
                 "搜索结果 JSON：\n" + abbreviateText(searchJson, 6000);
 
         try {
-            String content = getChatClient().prompt()
+            ChatResponse response = getChatClient().prompt()
                     .user(instruct)
                     .call()
-                    .content();
+                    .chatResponse();
+            recordTokenUsage(response);
+            String content = response != null && response.getResult() != null
+                    && response.getResult().getOutput() != null
+                    ? response.getResult().getOutput().getText()
+                    : null;
             if (StrUtil.isNotBlank(content)) {
                 return content.trim();
             }
@@ -245,6 +262,18 @@ public class ToolCallAgent extends ReActAgent {
             log.warn("结构化搜索结果生成失败，使用降级列表: {}", e.getMessage());
         }
         return fallbackSearchMarkdown(searchJson, userQuestion);
+    }
+
+    private void recordTokenUsage(ChatResponse response) {
+        if (userTokenUsageService == null || loginUser == null || response == null
+                || response.getMetadata() == null || response.getMetadata().getUsage() == null) {
+            return;
+        }
+        try {
+            userTokenUsageService.increaseFromUsage(loginUser, conversationId, response.getMetadata().getUsage());
+        } catch (Exception e) {
+            log.error("写入 user_token_usage 失败: {}", e.getMessage(), e);
+        }
     }
 
     private String extractLatestUserQuestion() {

@@ -34,7 +34,13 @@ function resolveSseStatus(error, eventSource) {
   return error?.status || eventSource?.status || 0;
 }
 
-async function createSseConnection(url, onMessage, onError) {
+/**
+ * @param {string} url
+ * @param {(data: string) => void} onMessage
+ * @param {(error: any) => void} [onError]
+ * @param {{ heartbeatTimeout?: number }} [options]
+ */
+async function createSseConnection(url, onMessage, onError, options = {}) {
   // 后端重启后 localStorage 仍有用户信息，必须先校验 Session
   const ok = await assertSession();
   if (!ok) {
@@ -44,12 +50,29 @@ async function createSseConnection(url, onMessage, onError) {
     return null;
   }
 
+  // 默认 45s 无数据会掐断；Manus 搜索+结构化可能超过 1 分钟，拉长到 15 分钟
+  const heartbeatTimeout = options.heartbeatTimeout ?? 900_000;
+
   const eventSource = new EventSourcePolyfill(url, {
-    withCredentials: true
+    withCredentials: true,
+    heartbeatTimeout
   });
 
+  let receivedPayload = false;
+
   eventSource.onmessage = (event) => {
-    if (onMessage && event.data) {
+    if (!event?.data) {
+      return;
+    }
+    // 心跳 / 进度：刷新连接计时，不计入业务断线判断
+    if (event.data === '__HEARTBEAT__' || String(event.data).startsWith('__PROGRESS__')) {
+      if (onMessage) {
+        onMessage(event.data);
+      }
+      return;
+    }
+    receivedPayload = true;
+    if (onMessage) {
       onMessage(event.data);
     }
   };
@@ -59,9 +82,20 @@ async function createSseConnection(url, onMessage, onError) {
     if (isUnauthorizedHttpStatus(status)) {
       promptLoginRequired();
     } else if (status === 200) {
-      // 部分场景返回 HTTP 200 + JSON（非 text/event-stream），再确认一次登录态
       assertSession();
     }
+
+    // 正常结束时 EventSource 也会触发 onerror；有业务数据则不当失败
+    const closed = eventSource.readyState === EventSourcePolyfill.CLOSED
+      || eventSource.readyState === 2;
+    if (closed && receivedPayload) {
+      eventSource.close();
+      if (onError) {
+        onError({ type: 'complete', normal: true });
+      }
+      return;
+    }
+
     if (onError) {
       onError(error);
     }
@@ -77,10 +111,13 @@ export const connectToAccompanyAppSse = (message, chatId, onMessage, onError) =>
   return createSseConnection(url, onMessage, onError);
 };
 
-// AI超级智能体应用的SSE连接
-export const connectToManusChat = (message, onMessage, onError) => {
-  const url = `${API_BASE_URL}/manus/chat?message=${encodeURIComponent(message)}`;
-  return createSseConnection(url, onMessage, onError);
+// AI超级智能体应用的SSE连接（长任务：等到完整结果）
+export const connectToManusChat = (message, onMessage, onError, chatId) => {
+  let url = `${API_BASE_URL}/manus/chat?message=${encodeURIComponent(message)}`;
+  if (chatId) {
+    url += `&chatId=${encodeURIComponent(chatId)}`;
+  }
+  return createSseConnection(url, onMessage, onError, { heartbeatTimeout: 900_000 });
 };
 
 // AI健康助手应用的SSE连接

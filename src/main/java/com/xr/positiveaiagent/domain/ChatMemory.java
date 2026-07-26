@@ -27,6 +27,12 @@ public class ChatMemory implements Serializable {
     private Long id;
 
     /**
+     * 关联 user 表主键 id
+     */
+    @TableField(value = "user_id")
+    private Long userId;
+
+    /**
      * 会话ID
      */
     @TableField(value = "conversation_id")
