@@ -10,7 +10,7 @@
     
     <div class="login-box">
       <div class="login-header">
-        <h1>Positive AI</h1>
+        <h1>Positive AI Agent</h1>
         <p>{{ isLogin ? '欢迎回来' : '创建账号' }}</p>
       </div>
       

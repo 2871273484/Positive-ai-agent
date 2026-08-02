@@ -5,7 +5,7 @@
     
     <!-- 顶部导航栏 -->
     <app-top-nav 
-      app-name="Positive 超级智能体"
+      app-name="Positive AI Agent"
       emoji="🤖"
       theme="manus"
       @theme-change="handleThemeChange"
@@ -29,7 +29,7 @@
       <div class="chat-header">
         <div class="chat-title">
           <span class="chat-icon">🤖</span>
-          <h1>Positive 超级智能体</h1>
+          <h1>Positive AI Agent</h1>
         </div>
         
         <!-- 问候语和天气 -->
@@ -74,7 +74,7 @@
           :key="index"
           :text="message.content"
           :is-user="message.isUser"
-          :sender-name="message.isUser ? userName : 'Positive超级智能体'"
+          :sender-name="message.isUser ? userName : 'Positive AI Agent'"
           :timestamp="message.timestamp"
           :ai-emoji="'🤖'"
           :user-avatar="userAvatar"
@@ -87,7 +87,7 @@
         
         <div v-if="isLoading" class="typing-indicator">
           <a-spin dot />
-          <span>{{ loadingHint || 'Positive超级智能体正在回复...' }}</span>
+          <span>{{ loadingHint || 'Positive AI Agent正在回复...' }}</span>
         </div>
       </div>
       

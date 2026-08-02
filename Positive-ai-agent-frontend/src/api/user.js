@@ -5,7 +5,8 @@ import {
   promptLoginRequired
 } from '../utils/authGuard'
 
-const API_BASE = 'http://localhost:8080/api'
+// 开发走 Vite 代理，生产走 Nginx 同源反代，均使用相对路径
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api'
 
 // 创建axios实例
 const request = axios.create({

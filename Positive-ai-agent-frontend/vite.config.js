@@ -14,7 +14,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:9009',
         changeOrigin: true,
         // SSE 长连接：不设短超时，等到后端返回完整结果
         timeout: 0,

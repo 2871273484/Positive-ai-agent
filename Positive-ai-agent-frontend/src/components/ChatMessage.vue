@@ -383,86 +383,66 @@ export default {
       
       return processed;
     },
-    // 转换后的文本，将各种API路径替换为localhost:8080开头的完整URL
+    // 保持 /api 相对路径，由当前站点（Vite 或 Nginx）同源转发
     transformedText() {
       if (!this.text) return '';
-      
-      // 处理PDF链接
-      let processed = this.text.replace(/\[点击下载PDF\]\((\/api\/files\/pdf\/[^)]+)\)/g, 
-        (match, p1) => `[点击下载PDF](localhost:8080${p1})`);
-      
-      // 处理HTML链接
-      processed = processed.replace(/\[点击查看HTML页面\]\((\/api\/files\/html\/[^)]+)\)/g, 
-        (match, p1) => `[点击查看HTML页面](localhost:8080${p1})`);
-      
-      return processed;
+      return this.text;
     },
     documentLink() {
-      // 提取文档下载链接（PDF或HTML）
+      // 提取文档下载链接（PDF或HTML），统一返回 /api/... 相对路径
       if (!this.hasDocumentLink) return '';
-      
-      // 使用转换后的文本进行匹配
-      const text = this.transformedText;
-      
-      // 尝试匹配PDF的Markdown格式链接
+
+      const text = this.text;
+
       if (this.hasPdfLink) {
-        let markdownLinkMatch = text.match(/\[点击下载PDF\]\((localhost:8080\/api\/files\/pdf\/[^)]+)\)/);
-      if (markdownLinkMatch && markdownLinkMatch[1]) {
-          return markdownLinkMatch[1]; // 返回localhost:8080/api/files/pdf/xxx.pdf格式
-      }
-      
-        // 尝试匹配"下载链接:"后面的PDF URL格式
-        let downloadLinkMatch = text.match(/下载链接:.*?(localhost:8080\/api\/files\/pdf\/[^\s\n]+)/);
-      if (downloadLinkMatch && downloadLinkMatch[1]) {
-        return downloadLinkMatch[1];
+        let markdownLinkMatch = text.match(/\[点击下载PDF\]\((\/api\/files\/pdf\/[^)]+)\)/);
+        if (markdownLinkMatch && markdownLinkMatch[1]) {
+          return markdownLinkMatch[1];
         }
-        
-        // 尝试从generatePDF工具结果中提取
+
+        let downloadLinkMatch = text.match(/下载链接:.*?(\/api\/files\/pdf\/[^\s\n]+)/);
+        if (downloadLinkMatch && downloadLinkMatch[1]) {
+          return downloadLinkMatch[1];
+        }
+
         let pdfToolMatch = text.match(/工具\[generatePDF\]结果:.*?(\/api\/files\/pdf\/[^\s\n]+)/);
         if (pdfToolMatch && pdfToolMatch[1]) {
-          return 'localhost:8080' + pdfToolMatch[1];
+          return pdfToolMatch[1];
         }
       }
-      
-      // 尝试匹配HTML的Markdown格式链接
+
       if (this.hasHtmlLink) {
-        // 处理常规的Markdown链接格式
-        let htmlMarkdownMatch = text.match(/\[点击查看HTML页面\]\((localhost:8080\/api\/files\/html\/[^)]+)\)/);
+        let htmlMarkdownMatch = text.match(/\[点击查看HTML页面\]\((\/api\/files\/html\/[^)]+)\)/);
         if (htmlMarkdownMatch && htmlMarkdownMatch[1]) {
-          return htmlMarkdownMatch[1]; // 返回localhost:8080/api/files/html/xxx.html格式
+          return htmlMarkdownMatch[1];
         }
-        
-        // 尝试匹配"下载链接:"后面的HTML URL格式
-        let htmlDownloadMatch = text.match(/下载链接:.*?(localhost:8080\/api\/files\/html\/[^\s\n]+)/);
+
+        let htmlDownloadMatch = text.match(/下载链接:.*?(\/api\/files\/html\/[^\s\n]+)/);
         if (htmlDownloadMatch && htmlDownloadMatch[1]) {
           return htmlDownloadMatch[1];
         }
-        
-        // 从原始文本中尝试提取HTML路径
-        let htmlPathMatch = this.text.match(/下载链接:.*?\[(.*?)\]\((\/api\/files\/html\/[^\s\n)]+)\)/);
+
+        let htmlPathMatch = text.match(/下载链接:.*?\[(.*?)\]\((\/api\/files\/html\/[^\s\n)]+)\)/);
         if (htmlPathMatch && htmlPathMatch[2]) {
-          return 'localhost:8080' + htmlPathMatch[2];
+          return htmlPathMatch[2];
         }
-        
-        // 尝试从工具结果中提取
+
         let htmlToolMatch = text.match(/工具\[(generateHtml|HtmlGenerationTool|generateHtmlWithEmbeddedPages)\]结果:.*?(\/api\/files\/html\/[^\s\n]+)/);
         if (htmlToolMatch && htmlToolMatch[2]) {
-          return 'localhost:8080' + htmlToolMatch[2];
+          return htmlToolMatch[2];
         }
-        
-        // 从包含generateHtmlWithEmbeddedPages的消息中提取
-        let embedHtmlMatch = this.text.match(/generateHtmlWithEmbeddedPages.*?\[(.*?)\]\((\/api\/files\/html\/[^\s\n)]+)\)/);
+
+        let embedHtmlMatch = text.match(/generateHtmlWithEmbeddedPages.*?\[(.*?)\]\((\/api\/files\/html\/[^\s\n)]+)\)/);
         if (embedHtmlMatch && embedHtmlMatch[2]) {
-          return 'localhost:8080' + embedHtmlMatch[2];
+          return embedHtmlMatch[2];
         }
-        
-        // 匹配任何包含/api/files/html/的链接
-        let anyHtmlMatch = this.text.match(/(\/api\/files\/html\/[^\s\n)"']+)/);
+
+        let anyHtmlMatch = text.match(/(\/api\/files\/html\/[^\s\n)"']+)/);
         if (anyHtmlMatch && anyHtmlMatch[1]) {
-          return 'localhost:8080' + anyHtmlMatch[1];
+          return anyHtmlMatch[1];
         }
       }
-      
+
       return '';
     },
     processedText() {
@@ -662,18 +642,11 @@ export default {
         return;
       }
       
-      let fullUrl = this.documentLink;
-      
-      // 检查链接是否已包含域名
-      if (this.documentLink.startsWith('localhost:8080')) {
-        // 已包含域名，添加http://前缀
-        fullUrl = 'http://' + this.documentLink;
-      } else if (this.documentLink.startsWith('/api')) {
-        // 不包含域名，使用指定的后端地址
-        fullUrl = 'http://localhost:8080' + this.documentLink;
-      }
-      
-      // 在新标签页中打开文档
+      // /api 相对路径：开发走 Vite 代理，生产走 Nginx 反代
+      const fullUrl = this.documentLink.startsWith('http')
+        ? this.documentLink
+        : `${window.location.origin}${this.documentLink}`;
+
       window.open(fullUrl, '_blank');
       
       Message.success(`正在打开${this.documentType.toUpperCase()}文件...`);

@@ -44,7 +44,7 @@
             <div class="pulse-ring main-ring"></div>
             <div class="pulse-ring main-ring delay"></div>
           </div>
-          <h3>Positive 超级智能体</h3>
+          <h3>Positive AI Agent</h3>
           <p>专注于解决复杂任务</p>
         </div>
       </div>
@@ -128,9 +128,9 @@
 
     <!-- 页脚 -->
     <div class="footer-bar">
-      <span class="footer-logo">⚡ Positive AI</span>
-      <div class="footer-slogan">Positive AI 提供多种强大的人工智能功能，满足您的各种需求</div>
-      <span class="copyright">© 2025 Positive AI</span>
+      <span class="footer-logo">⚡ Positive AI Agent</span>
+      <div class="footer-slogan">Positive AI Agent 提供多种强大的人工智能功能，满足您的各种需求</div>
+      <span class="copyright">© 2025 Positive AI Agent</span>
     </div>
 
     <!-- 个人信息弹窗 -->

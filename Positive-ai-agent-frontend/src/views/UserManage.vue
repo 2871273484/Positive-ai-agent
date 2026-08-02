@@ -3,7 +3,7 @@
     <!-- 顶部导航 -->
     <div class="top-nav">
       <div class="nav-left">
-        <span class="logo" @click="$router.push('/home')" style="cursor: pointer;">🤖 Positive AI</span>
+        <span class="logo" @click="$router.push('/home')" style="cursor: pointer;">🤖 Positive AI Agent</span>
         <a-menu mode="horizontal" :selectedKeys="[activeMenu]" @click="onMenuClick">
           <a-menu-item key="user">用户管理</a-menu-item>
           <a-menu-item key="token">Token 详情</a-menu-item>

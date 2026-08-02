@@ -3,6 +3,7 @@ package com.xr.positiveaiagent.model.vo;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Date;
 
 /**
  * 登录用户视图（脱敏）
@@ -44,12 +45,12 @@ public class LoginUserVO implements Serializable {
     /**
      * 创建时间
      */
-    private Data createTime;
+    private Date createTime;
 
     /**
      * 更新时间
      */
-    private Data updateTime;
+    private Date updateTime;
 
     private static final long serialVersionUID = 1L;
 }

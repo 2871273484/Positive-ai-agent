@@ -17,7 +17,7 @@
     <!-- 主内容 -->
     <div class="welcome-content">
       <h1 class="title">
-        <span class="title-text">Positive AI</span>
+        <span class="title-text">Positive AI Agent</span>
       </h1>
       <p class="slogan">探索人工智能的无限可能，让科技为人类创造更美好的未来</p>
       <button class="explore-btn" @click="goToHome">开始探索</button>
