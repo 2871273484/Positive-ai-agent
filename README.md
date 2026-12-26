@@ -1,9 +1,47 @@
+<p align="center">
+  <img src="docs/images/logo.png" alt="Positive AI Agent" width="96" />
+</p>
+
 # Positive AI Agent
 
-多应用 AI 智能体平台：领域对话助手 + ReAct 超级智能体（工具调用）+ 用户体系，前后端一体。
+Positive AI Agent 是前后端一体的多应用 AI 智能体平台。提供陪伴、健康、法律、编程等对话助手，以及可调用搜索、图片、PDF 等工具的 ReAct 超级智能体。后端基于 Spring Boot 3 与 Spring AI，前端基于 Vue 3，并包含用户体系、对话记忆和 Token 统计。
 
 > **正式分支：`UAT`**  
 > 日常开发与发布以 `UAT` 为准；请基于 `UAT` 拉取、提交与合并。
+
+<p align="center">
+  <img src="docs/images/welcome.jpg" alt="欢迎页" width="900" />
+</p>
+
+---
+
+## 界面预览
+
+### 应用入口
+
+![应用入口](docs/images/home.jpg)
+
+### 登录
+
+![登录页](docs/images/login.jpg)
+
+### 超级智能体
+
+![Positive 超级智能体](docs/images/manus.png)
+
+### 领域对话助手
+
+| AI 陪伴助手 | AI 健康助手 |
+|:---:|:---:|
+| ![AI 陪伴助手](docs/images/accompany.png) | ![AI 健康助手](docs/images/health.png) |
+
+| AI 法律顾问 | AI 编程助手 |
+|:---:|:---:|
+| ![AI 法律顾问](docs/images/law.png) | ![AI 编程助手](docs/images/programming.png) |
+
+### API 文档
+
+![Knife4j API 文档](docs/images/api-docs.png)
 
 ---
 
@@ -82,6 +120,7 @@ Positive-ai-agent/
 │   ├── Positive-ai-agent.sql              # 全量建库脚本
 │   ├── alter_chatmemory_add_user_id.sql   # chatmemory 增加 user_id
 │   └── create_user_token_usage.sql        # 用户 Token 用量表
+├── docs/images/            # README 界面截图
 ├── tmp/                    # 运行时 PDF/HTML/下载文件目录
 └── pom.xml
 ```
@@ -302,17 +341,17 @@ npm run preview
 
 ## 前端页面
 
-| 路径 | 页面 |
-|------|------|
-| `/` | 欢迎页 |
-| `/login` | 登录 |
-| `/home` | 应用入口 |
-| `/positive-manus` | 超级智能体 |
-| `/accompany` | 陪伴助手 |
-| `/health` | 健康助手 |
-| `/law` | 法律顾问 |
-| `/programming` | 编程助手 |
-| `/user-manage` | 用户管理 / Token 详情（管理员） |
+| 路径 | 页面 | 预览 |
+|------|------|------|
+| `/` | 欢迎页 | [welcome.jpg](docs/images/welcome.jpg) |
+| `/login` | 登录 | [login.jpg](docs/images/login.jpg) |
+| `/home` | 应用入口 | [home.jpg](docs/images/home.jpg) |
+| `/positive-manus` | 超级智能体 | [manus.png](docs/images/manus.png) |
+| `/accompany` | 陪伴助手 | [accompany.png](docs/images/accompany.png) |
+| `/health` | 健康助手 | [health.png](docs/images/health.png) |
+| `/law` | 法律顾问 | [law.png](docs/images/law.png) |
+| `/programming` | 编程助手 | [programming.png](docs/images/programming.png) |
+| `/user-manage` | 用户管理 / Token 详情（管理员） | — |
 
 ---
 
