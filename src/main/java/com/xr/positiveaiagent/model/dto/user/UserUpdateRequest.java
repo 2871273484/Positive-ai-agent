@@ -32,5 +32,10 @@ public class UserUpdateRequest implements Serializable {
      */
     private String userRole;
 
+    /**
+     * 新密码（明文，服务端哈希后入库）
+     */
+    private String userPassword;
+
     private static final long serialVersionUID = 1L;
 }

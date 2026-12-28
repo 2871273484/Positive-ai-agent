@@ -14,12 +14,13 @@ import com.xr.positiveaiagent.model.enums.UserRoleEnum;
 import com.xr.positiveaiagent.model.vo.LoginUserVO;
 import com.xr.positiveaiagent.model.vo.UserVO;
 import com.xr.positiveaiagent.service.UserService;
+import com.xr.positiveaiagent.utils.PasswordHasher;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -48,6 +49,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         }
         if (userPassword.length() < 8 || checkPassword.length() < 8) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码过短");
+        }
+        if (userPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码过长");
         }
         if (!userPassword.equals(checkPassword)) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "两次输入的密码不一致");
@@ -86,17 +90,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         if (userPassword.length() < 8) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "密码错误");
         }
-        // 2. 加密
-        String encryptPassword = getEncryptPassword(userPassword);
-        // 查询用户是否存在
+        // 2. 按账号查出用户，再校验哈希（BCrypt 每次盐不同，不能直接等值查询）
         QueryWrapper<User> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("userAccount", userAccount);
-        queryWrapper.eq("userPassword", encryptPassword);
         User user = this.baseMapper.selectOne(queryWrapper);
-        // 用户不存在
-        if (user == null) {
+        if (user == null || !matchesPassword(userPassword, user.getUserPassword())) {
             log.info("user login failed, userAccount cannot match userPassword");
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户不存在或密码错误");
+        }
+        // 旧 MD5 密码登录成功后升级为 BCrypt
+        if (PasswordHasher.needsRehash(user.getUserPassword())) {
+            User upgrade = new User();
+            upgrade.setId(user.getId());
+            upgrade.setUserPassword(getEncryptPassword(userPassword));
+            this.updateById(upgrade);
+            user.setUserPassword(upgrade.getUserPassword());
         }
         // 3. 记录用户的登录态
         request.getSession().setAttribute(USER_LOGIN_STATE, user);
@@ -128,9 +136,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     @Override
     public String getEncryptPassword(String userPassword) {
-        // 盐值，混淆密码
-        final String SALT = "Positive";
-        return DigestUtils.md5DigestAsHex((SALT + userPassword).getBytes());
+        try {
+            return PasswordHasher.hash(userPassword);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码不合法");
+        }
+    }
+
+    @Override
+    public boolean matchesPassword(String rawPassword, String storedPassword) {
+        return PasswordHasher.matches(rawPassword, storedPassword);
     }
 
     @Override

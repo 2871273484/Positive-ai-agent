@@ -52,6 +52,11 @@ public interface UserService extends IService<User> {
     String getEncryptPassword(String userPassword);
 
     /**
+     * 校验明文密码与库中哈希是否匹配（兼容旧 MD5）
+     */
+    boolean matchesPassword(String rawPassword, String storedPassword);
+
+    /**
      * 获取当前登录用户
      *
      * @param request

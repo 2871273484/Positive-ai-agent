@@ -1,5 +1,6 @@
 package com.xr.positiveaiagent.controller;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xr.positiveaiagent.annotation.AuthCheck;
 import com.xr.positiveaiagent.common.BaseResponse;
@@ -129,12 +130,30 @@ public class UserController {
      * 更新用户
      */
     @PostMapping("/update")
-    public BaseResponse<Boolean> updateUser(@RequestBody UserUpdateRequest userUpdateRequest) {
+    public BaseResponse<Boolean> updateUser(@RequestBody UserUpdateRequest userUpdateRequest,
+                                            HttpServletRequest request) {
         if (userUpdateRequest == null || userUpdateRequest.getId() == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
+        User loginUser = userService.getLoginUser(request);
+        boolean isAdmin = UserConstant.ADMIN_ROLE.equals(loginUser.getUserRole());
+        if (!isAdmin && !loginUser.getId().equals(userUpdateRequest.getId())) {
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
+        }
         User user = new User();
         BeanUtils.copyProperties(userUpdateRequest, user);
+        if (!isAdmin) {
+            user.setUserRole(null);
+        }
+        String rawPassword = userUpdateRequest.getUserPassword();
+        if (StrUtil.isNotBlank(rawPassword)) {
+            if (rawPassword.length() < 8) {
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码过短");
+            }
+            user.setUserPassword(userService.getEncryptPassword(rawPassword));
+        } else {
+            user.setUserPassword(null);
+        }
         boolean result = userService.updateById(user);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
         return ResultUtils.success(true);
