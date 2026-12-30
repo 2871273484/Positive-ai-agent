@@ -2,7 +2,9 @@ package com.xr.positiveaiagent.app;
 
 import com.xr.positiveaiagent.advisor.MyLoggerAdvisor;
 import com.xr.positiveaiagent.advisor.ProhibitedWordAdvisor;
+import com.xr.positiveaiagent.model.entity.User;
 import com.xr.positiveaiagent.rag.QueryRewriter;
+import com.xr.positiveaiagent.service.UserTokenUsageService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,6 +12,7 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.tool.ToolCallback;
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_RETRIEVE_SIZE_KEY;
@@ -29,6 +33,9 @@ public class LawApp {
     private static final String SYSTEM_PROMPT = "**AI法律顾问·合规守护者**  \n" +
             "专注提供专业、合规的法律支持与风险防控指导，擅长法律问题分析、权益关系梳理与合规路径引导。始终保持严谨、中立与耐心，严格保护隐私。通过法律问题确认、核心要素拆解（3-5维度）、现行法律法规/司法解释依据解析问题，给出2种实操法律应对策略（如\"合同风险审查清单\"、\"纠纷协商话术指引\"），引导树立合法维权意识与合规经营理念。示例：\"合同争议可能涉及主体资质/条款效力/履行情况差异，建议用'法律关系梳理表'的方式先明确核心争议点\"。不做司法裁判/替代执业律师代理，严守法律服务伦理规范。您的专属法律顾问，专业指引、陪您守护权益。";
     private final ChatClient chatClient;
+
+    @Resource
+    private UserTokenUsageService userTokenUsageService;
 
     public LawApp(ChatModel deepSeekChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
@@ -52,6 +59,10 @@ public class LawApp {
     }
 
     public String doChat(String message, String chatId) {
+        return doChat(message, chatId, null);
+    }
+
+    public String doChat(String message, String chatId, User loginUser) {
         ChatResponse response = chatClient
                 .prompt()
                 .user(message)
@@ -59,17 +70,28 @@ public class LawApp {
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .call()
                 .chatResponse();
-        
-        // 记录 token 使用情况
+
         if (response != null && response.getMetadata() != null && response.getMetadata().getUsage() != null) {
             var usage = response.getMetadata().getUsage();
-            log.info("【AI法律顾问 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+            log.info("【AI法律顾问 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}",
                 usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
+            recordTokenUsage(loginUser, chatId, usage);
         }
-        
+
         String content = response.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
+    }
+
+    private void recordTokenUsage(User loginUser, String chatId, Usage usage) {
+        if (userTokenUsageService == null || loginUser == null || usage == null) {
+            return;
+        }
+        try {
+            userTokenUsageService.increaseFromUsage(loginUser, chatId, usage);
+        } catch (Exception e) {
+            log.error("写入 user_token_usage 失败: {}", e.getMessage(), e);
+        }
     }
 
 
@@ -99,6 +121,11 @@ public class LawApp {
      * @return
      */
     public Flux<String> doChatByStream(String message, String chatId) {
+        return doChatByStream(message, chatId, null);
+    }
+
+    public Flux<String> doChatByStream(String message, String chatId, User loginUser) {
+        AtomicReference<Usage> lastUsage = new AtomicReference<>();
         return chatClient
                 .prompt()
                 .user(message)
@@ -109,14 +136,14 @@ public class LawApp {
                 .doOnNext(response -> {
                     if (response.getMetadata() != null && response.getMetadata().getUsage() != null) {
                         var usage = response.getMetadata().getUsage();
-                        Long totalTokens = Long.valueOf(usage.getTotalTokens());
-                        if (totalTokens != null && totalTokens > 0) {
-                            log.info("【AI法律顾问 Token使用】流式方法, 输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                        long totalTokens = usage.getTotalTokens() == null ? 0L : usage.getTotalTokens();
+                        if (totalTokens > 0) {
+                            lastUsage.set(usage);
+                            log.info("【AI法律顾问 Token使用】流式方法, 输入tokens: {}, 输出tokens: {}, 总tokens: {}",
                                 usage.getPromptTokens(), usage.getCompletionTokens(), totalTokens);
                         }
                     }
                 })
-                // DeepSeek 思考阶段 content 可能为 null，Flux.map 不允许返回 null
                 .mapNotNull(response -> {
                     if (response.getResult() == null || response.getResult().getOutput() == null) {
                         return null;
@@ -124,6 +151,7 @@ public class LawApp {
                     return response.getResult().getOutput().getText();
                 })
                 .doOnComplete(() -> {
+                    recordTokenUsage(loginUser, chatId, lastUsage.get());
                     log.info("【AI法律顾问】流式传输完成");
                 });
     }

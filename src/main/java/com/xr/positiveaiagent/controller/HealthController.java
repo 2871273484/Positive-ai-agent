@@ -1,6 +1,6 @@
 package com.xr.positiveaiagent.controller;
 
-import com.xr.positiveaiagent.app.AccompanyApp;
+import com.xr.positiveaiagent.app.HealthApp;
 import com.xr.positiveaiagent.model.entity.User;
 import com.xr.positiveaiagent.service.UserService;
 import jakarta.annotation.Resource;
@@ -19,37 +19,37 @@ import java.io.IOException;
 @RequestMapping("/health")
 public class HealthController {
     @Resource
-    private AccompanyApp accompanyApp;
+    private HealthApp healthApp;
 
     @Resource
     private UserService userService;
 
     @GetMapping("/chat/sync")
-    public String doChatWithLoveAppSync(String message, String chatId, HttpServletRequest request) {
+    public String doChatSync(String message, String chatId, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
-        return accompanyApp.doChat(message, chatId, loginUser);
+        return healthApp.doChat(message, chatId, loginUser);
     }
 
     @GetMapping(value = "/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> doChatWithLoveAppSSE(String message, String chatId, HttpServletRequest request) {
+    public Flux<String> doChatSSE(String message, String chatId, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
-        return accompanyApp.doChatByStream(message, chatId, loginUser);
+        return healthApp.doChatByStream(message, chatId, loginUser);
     }
 
     @GetMapping(value = "/chat/server_sent_event")
-    public Flux<ServerSentEvent<String>> doChatWithLoveAppServerSentEvent(String message, String chatId, HttpServletRequest request) {
+    public Flux<ServerSentEvent<String>> doChatServerSentEvent(String message, String chatId, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
-        return accompanyApp.doChatByStream(message, chatId, loginUser)
+        return healthApp.doChatByStream(message, chatId, loginUser)
                 .map(chunk -> ServerSentEvent.<String>builder()
                         .data(chunk)
                         .build());
     }
 
     @GetMapping(value = "/chat/sse_emitter")
-    public SseEmitter doChatWithLoveAppServerSseEmitter(String message, String chatId, HttpServletRequest request) {
+    public SseEmitter doChatSseEmitter(String message, String chatId, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         SseEmitter sseEmitter = new SseEmitter(180000L);
-        accompanyApp.doChatByStream(message, chatId, loginUser)
+        healthApp.doChatByStream(message, chatId, loginUser)
                 .subscribe(chunk -> {
                     try {
                         sseEmitter.send(chunk);

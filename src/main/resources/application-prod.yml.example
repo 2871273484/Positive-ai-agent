@@ -1,0 +1,42 @@
+# 复制为 application-prod.yml 后填写，或改用同名环境变量。
+# 不要把真实密钥提交进 Git。
+spring:
+  config:
+    import: "optional:file:.env[.properties]"
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/positive_ai_agent?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
+  ai:
+    model:
+      chat: deepseek
+      embedding: none
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY}
+      base-url: https://api.deepseek.com
+      thinking-enabled: false
+      chat:
+        options:
+          model: deepseek-v4-pro
+          temperature: 0.7
+
+server:
+  port: 9009
+  servlet:
+    context-path: /api
+
+knife4j:
+  enable: false
+  username: ${KNIFE4J_USERNAME}
+  password: ${KNIFE4J_PASSWORD}
+
+pexels:
+  api-key: ${PEXELS_API_KEY}
+
+firecrawl:
+  api-key: ${FIRECRAWL_API_KEY}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}

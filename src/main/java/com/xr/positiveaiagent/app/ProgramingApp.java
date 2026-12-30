@@ -2,7 +2,9 @@ package com.xr.positiveaiagent.app;
 
 import com.xr.positiveaiagent.advisor.MyLoggerAdvisor;
 import com.xr.positiveaiagent.advisor.ProhibitedWordAdvisor;
+import com.xr.positiveaiagent.model.entity.User;
 import com.xr.positiveaiagent.rag.QueryRewriter;
+import com.xr.positiveaiagent.service.UserTokenUsageService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,6 +12,7 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.tool.ToolCallback;
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_RETRIEVE_SIZE_KEY;
@@ -135,6 +139,9 @@ public class ProgramingApp {
 
     private final ChatClient chatClient;
 
+    @Resource
+    private UserTokenUsageService userTokenUsageService;
+
     public ProgramingApp(ChatModel deepSeekChatModel/*, MybatisPlusChatMemory mybatisPluschatMemory ,MySQLChatMemory jdbcmysqlchatMemory*/) {
 //         String fileDir = System.getProperty("user.dir") + "/tmp/chat-memory";
 //         ChatMemory chatMemory = new FileBasedChatMemory(fileDir);
@@ -157,6 +164,10 @@ public class ProgramingApp {
     }
 
     public String doChat(String message, String chatId) {
+        return doChat(message, chatId, null);
+    }
+
+    public String doChat(String message, String chatId, User loginUser) {
         ChatResponse response = chatClient
                 .prompt()
                 .user(message)
@@ -164,17 +175,28 @@ public class ProgramingApp {
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .call()
                 .chatResponse();
-        
-        // 记录 token 使用情况
+
         if (response != null && response.getMetadata() != null && response.getMetadata().getUsage() != null) {
             var usage = response.getMetadata().getUsage();
-            log.info("【AI编程助手 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+            log.info("【AI编程助手 Token使用】输入tokens: {}, 输出tokens: {}, 总tokens: {}",
                 usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
+            recordTokenUsage(loginUser, chatId, usage);
         }
-        
+
         String content = response.getResult().getOutput().getText();
         log.info("content: {}", content);
         return content;
+    }
+
+    private void recordTokenUsage(User loginUser, String chatId, Usage usage) {
+        if (userTokenUsageService == null || loginUser == null || usage == null) {
+            return;
+        }
+        try {
+            userTokenUsageService.increaseFromUsage(loginUser, chatId, usage);
+        } catch (Exception e) {
+            log.error("写入 user_token_usage 失败: {}", e.getMessage(), e);
+        }
     }
 
 
@@ -204,6 +226,11 @@ public class ProgramingApp {
      * @return
      */
     public Flux<String> doChatByStream(String message, String chatId) {
+        return doChatByStream(message, chatId, null);
+    }
+
+    public Flux<String> doChatByStream(String message, String chatId, User loginUser) {
+        AtomicReference<Usage> lastUsage = new AtomicReference<>();
         return chatClient
                 .prompt()
                 .user(message)
@@ -214,14 +241,14 @@ public class ProgramingApp {
                 .doOnNext(response -> {
                     if (response.getMetadata() != null && response.getMetadata().getUsage() != null) {
                         var usage = response.getMetadata().getUsage();
-                        Long totalTokens = Long.valueOf(usage.getTotalTokens());
-                        if (totalTokens != null && totalTokens > 0) {
-                            log.info("【AI编程助手 Token使用】流式方法, 输入tokens: {}, 输出tokens: {}, 总tokens: {}", 
+                        long totalTokens = usage.getTotalTokens() == null ? 0L : usage.getTotalTokens();
+                        if (totalTokens > 0) {
+                            lastUsage.set(usage);
+                            log.info("【AI编程助手 Token使用】流式方法, 输入tokens: {}, 输出tokens: {}, 总tokens: {}",
                                 usage.getPromptTokens(), usage.getCompletionTokens(), totalTokens);
                         }
                     }
                 })
-                // DeepSeek 思考阶段 content 可能为 null，Flux.map 不允许返回 null
                 .mapNotNull(response -> {
                     if (response.getResult() == null || response.getResult().getOutput() == null) {
                         return null;
@@ -229,6 +256,7 @@ public class ProgramingApp {
                     return response.getResult().getOutput().getText();
                 })
                 .doOnComplete(() -> {
+                    recordTokenUsage(loginUser, chatId, lastUsage.get());
                     log.info("【AI编程助手】流式传输完成");
                 });
     }

@@ -6,6 +6,8 @@ application-prod.yml
 **/application-prod.yml
 application-test.yml
 **/application-test.yml
+.env
+**/.env
 src/main/resources/application-local.yml
 src/test/resources/application-test.yml
 /tmp/*

@@ -9,6 +9,10 @@ server:
   servlet:
     context-path: /api
 
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+
 # springdoc-openapi config
 springdoc:
   swagger-ui:
@@ -18,9 +22,11 @@ springdoc:
   api-docs:
     path: /v3/api-docs
   group-configs:
-    - group: 'default'
-      paths-to-match: '/**'
-      packages-to-scan: com.xr.positiveaiagent.controller
+    - group: default
+      paths-to-match:
+        - "/**"
+      packages-to-scan:
+        - com.xr.positiveaiagent.controller
 
 # knife4j config
 knife4j:

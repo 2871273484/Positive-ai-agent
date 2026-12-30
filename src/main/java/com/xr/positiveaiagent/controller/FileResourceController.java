@@ -2,9 +2,11 @@ package com.xr.positiveaiagent.controller;
 
 
 import com.xr.positiveaiagent.constant.FileConstant;
+import com.xr.positiveaiagent.service.UserService;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -42,11 +44,19 @@ public class FileResourceController {
     private final Path fileDir = Paths.get(FileConstant.FILE_SAVE_DIR, "file");
     private final Path generalDir = Paths.get(FileConstant.FILE_SAVE_DIR);
 
+    @Resource
+    private UserService userService;
+
+    private void requireLogin(HttpServletRequest request) {
+        userService.getLoginUser(request);
+    }
+
     /**
      * 获取PDF文件列表
      */
     @GetMapping("/pdf/list")
-    public List<Map<String, Object>> listPdfFiles() throws IOException {
+    public List<Map<String, Object>> listPdfFiles(HttpServletRequest request) throws IOException {
+        requireLogin(request);
         log.info("正在获取PDF文件列表，目录: {}", pdfDir);
         return listFiles(pdfDir, "pdf");
     }
@@ -55,7 +65,9 @@ public class FileResourceController {
      * 下载PDF文件
      */
     @GetMapping("/pdf/{filename:.+}")
-    public ResponseEntity<Resource> downloadPdfFile(@PathVariable String filename) {
+    public ResponseEntity<org.springframework.core.io.Resource> downloadPdfFile(@PathVariable String filename,
+                                                                               HttpServletRequest request) {
+        requireLogin(request);
         log.info("请求下载PDF文件: {}", filename);
         return downloadFile(pdfDir, filename, "pdf");
     }
@@ -64,7 +76,8 @@ public class FileResourceController {
      * 获取HTML文件列表
      */
     @GetMapping("/html/list")
-    public List<Map<String, Object>> listHtmlFiles() throws IOException {
+    public List<Map<String, Object>> listHtmlFiles(HttpServletRequest request) throws IOException {
+        requireLogin(request);
         log.info("正在获取HTML文件列表，目录: {}", htmlDir);
         return listFiles(htmlDir, "html");
     }
@@ -74,7 +87,9 @@ public class FileResourceController {
      * 默认以内联方式展示HTML内容
      */
     @GetMapping("/html/{filename:.+}")
-    public ResponseEntity<Resource> downloadHtmlFile(@PathVariable String filename) {
+    public ResponseEntity<org.springframework.core.io.Resource> downloadHtmlFile(@PathVariable String filename,
+                                                                                HttpServletRequest request) {
+        requireLogin(request);
         log.info("请求查看HTML文件: {}", filename);
         return downloadFile(htmlDir, filename, "html");
     }
@@ -83,7 +98,8 @@ public class FileResourceController {
      * 获取一般文件列表
      */
     @GetMapping("/file/list")
-    public List<Map<String, Object>> listGeneralFiles() throws IOException {
+    public List<Map<String, Object>> listGeneralFiles(HttpServletRequest request) throws IOException {
+        requireLogin(request);
         log.info("正在获取一般文件列表，目录: {}", fileDir);
         return listFiles(fileDir, "file");
     }
@@ -92,7 +108,9 @@ public class FileResourceController {
      * 下载一般文件
      */
     @GetMapping("/file/{filename:.+}")
-    public ResponseEntity<Resource> downloadGeneralFile(@PathVariable String filename) {
+    public ResponseEntity<org.springframework.core.io.Resource> downloadGeneralFile(@PathVariable String filename,
+                                                                                   HttpServletRequest request) {
+        requireLogin(request);
         log.info("请求下载一般文件: {}", filename);
         return downloadFile(fileDir, filename, "file");
     }
@@ -136,10 +154,10 @@ public class FileResourceController {
     /**
      * 通用的文件下载方法
      */
-    private ResponseEntity<Resource> downloadFile(Path directory, String filename, String fileType) {
+    private ResponseEntity<org.springframework.core.io.Resource> downloadFile(Path directory, String filename, String fileType) {
         try {
             Path filePath = directory.resolve(filename).normalize();
-            Resource resource = new UrlResource(filePath.toUri());
+            org.springframework.core.io.Resource resource = new UrlResource(filePath.toUri());
             
             // 安全检查：确保文件确实在指定目录中
             if (!resource.exists()) {

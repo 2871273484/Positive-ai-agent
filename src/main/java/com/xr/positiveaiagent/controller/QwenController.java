@@ -5,8 +5,10 @@ import com.xr.positiveaiagent.domain.request.QwenMultiModalRequest;
 import com.xr.positiveaiagent.domain.request.QwenTextRequest;
 import com.xr.positiveaiagent.domain.response.QwenResponse;
 import com.xr.positiveaiagent.service.QwenService;
+import com.xr.positiveaiagent.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -31,14 +33,20 @@ import java.util.concurrent.Executors;
 public class QwenController {
 
     private final QwenService qwenService;
+    private final UserService userService;
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+
+    private void requireLogin(HttpServletRequest request) {
+        userService.getLoginUser(request);
+    }
 
     /**
      * 1. 文本对话
      */
     @PostMapping("/chat")
     @Operation(summary = "文本对话", description = "发送文本消息到通义千问进行对话")
-    public QwenResponse chat(@RequestBody QwenTextRequest request) {
+    public QwenResponse chat(@RequestBody QwenTextRequest request, HttpServletRequest httpRequest) {
+        requireLogin(httpRequest);
         log.info("接收到文本对话请求: {}", request.getContent());
         return qwenService.chat(request);
     }
@@ -48,7 +56,8 @@ public class QwenController {
      */
     @PostMapping(value = "/stream-chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(summary = "流式文本对话", description = "发送文本消息到通义千问进行流式对话")
-    public SseEmitter streamChat(@RequestBody QwenTextRequest request) {
+    public SseEmitter streamChat(@RequestBody QwenTextRequest request, HttpServletRequest httpRequest) {
+        requireLogin(httpRequest);
         log.info("接收到流式文本对话请求: {}", request.getContent());
         SseEmitter emitter = new SseEmitter(-1L); // 无超时
 
@@ -86,7 +95,8 @@ public class QwenController {
      */
     @PostMapping("/image")
     @Operation(summary = "图像对话", description = "发送图像和文本到通义千问进行图像分析对话")
-    public QwenResponse imageChat(@RequestBody QwenMultiModalRequest request) {
+    public QwenResponse imageChat(@RequestBody QwenMultiModalRequest request, HttpServletRequest httpRequest) {
+        requireLogin(httpRequest);
         log.info("接收到图像对话请求，图像数量: {}", request.getImageUrls().size());
         // 确保设置类型为IMAGE
         request.setType("IMAGE");
@@ -102,7 +112,8 @@ public class QwenController {
      */
     @PostMapping("/video")
     @Operation(summary = "视频对话", description = "发送视频URL或视频帧序列和文本到通义千问进行视频分析对话")
-    public QwenResponse videoChat(@RequestBody QwenMultiModalRequest request) {
+    public QwenResponse videoChat(@RequestBody QwenMultiModalRequest request, HttpServletRequest httpRequest) {
+        requireLogin(httpRequest);
         if (request.getVideoUrls() != null && !request.getVideoUrls().isEmpty()) {
             if (request.getVideoUrls().size() == 1) {
                 log.info("接收到视频对话请求，视频URL: {}", request.getVideoUrls().get(0));
@@ -127,7 +138,8 @@ public class QwenController {
      */
     @PostMapping("/audio")
     @Operation(summary = "音频对话", description = "发送音频和文本到通义千问进行音频分析对话")
-    public QwenResponse audioChat(@RequestBody QwenMultiModalRequest request) {
+    public QwenResponse audioChat(@RequestBody QwenMultiModalRequest request, HttpServletRequest httpRequest) {
+        requireLogin(httpRequest);
         // 确保类型为AUDIO
         request.setType("AUDIO");
         
